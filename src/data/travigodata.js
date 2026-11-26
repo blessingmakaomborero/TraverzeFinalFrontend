@@ -4,8 +4,7 @@ export const navlinks = [
   { url: "/Holiday_Packages", path: "Holiday Packages" },
   { url: "/flights", path: "Flights Estimates" },
   { url: "/Travel_updates", path: "Travel updates" },
-  { url: "/About", path: "About" },
-  { url: "/enquiry" , path: "contact" },
-
-
+  { url: "/about", path: "About" },
+  { url: "/enquiry", path: "Enquire" },
+  { url: "/trips", path: "My trips" },
 ];

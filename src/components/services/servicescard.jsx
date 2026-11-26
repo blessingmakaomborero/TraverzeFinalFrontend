@@ -14,7 +14,7 @@ const ServiceCard = ({ service }) => {
         
 
         <p>{service.subTitle.substring(0, 100)}...</p>
-        <ArrowButton text="Get more info" path={`/servicesingle/${service.id}`} />
+        <ArrowButton text="Get more info" path={`/servicesingle/${service.slug || service.Slug || service.id}`} />
       </div>
     </>
   );

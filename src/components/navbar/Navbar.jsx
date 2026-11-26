@@ -1,6 +1,6 @@
 import styles from "./Navbar.module.scss";
 import { NavLink, Link } from "react-router-dom";
-import logo from "../../assets/logo.png";
+import logo from "../../assets/sisonke-logo.png";
 import { FaBars, FaTimes } from "react-icons/fa";
 import React from "react";
 

@@ -5,6 +5,7 @@ import { Grid, Paper, Typography } from '@material-ui/core';
 import './cont.css'
 import { useForm, Form } from '../forms/useForm';
 import Controls from '../forms/controls/Controls'
+import { BACKEND_URL } from '../../customHooks/helper';
 
 import HeadTitle from "../navbar/HeadTitle/HeadTitle";
 import Footer from "../Pages/Home/Sections/Footer";
@@ -60,18 +61,17 @@ const Contact = () => {
 
 
     const Submit = async (fields,) => {
-        let url = `http://localhost:1337/api/general-enquiry/general-enquiry`
+        let url = `${BACKEND_URL}/api/general-enquiry/general-enquiry`
         const rawResponse = await fetch(url, {
             method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-                FirstName: fields.firstName,
+                FirstName: fields.firstName || fields.FirstName,
                 LastName: fields.surname,
                 Email: fields.email,
                 PhoneNumber: fields.phone_number,
                 Message: fields.message,
                 NameOfOrganisation: fields.NameOfOrganisation,
-
-                ...Form
             })
         });
         const content = await rawResponse.json();
@@ -130,7 +130,7 @@ const Contact = () => {
                                         </div>
                                         <div className='text'>
                                             <h5>Mail</h5>
-                                            <p>enquiries@traverzetravel.co.zw</p>
+                                            <p>enquiries@sisonketravels.co.zw</p>
                                         </div>
                                     </div>
                                 </div>
@@ -235,7 +235,7 @@ const Contact = () => {
                     <div className="row1">
                         <div className="map-columnss">
                             <div className="contactss-map">
-                                <iframe src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3798.7299965970283!2d31.03448961431497!3d-17.804382287829934!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x1931a50b22518931%3A0x1cf5436b93da8125!2sTraverze%20Travel!5e0!3m2!1sen!2szw!4v1673270260359!5m2!1sen!2szw"
+                                <iframe src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3798.7299965970283!2d31.03448961431497!3d-17.804382287829934!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x1931a50b22518931%3A0x1cf5436b93da8125!2s1%20Kenny%20Close%2C%20Avondale%2C%20Harare!5e0!3m2!1sen!2szw!4v1673270260359!5m2!1sen!2szw"
                                     width="600"
                                     height="450"
                                     style={{ border: 0 }}

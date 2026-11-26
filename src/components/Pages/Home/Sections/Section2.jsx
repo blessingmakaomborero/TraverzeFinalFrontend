@@ -1,50 +1,68 @@
-import styles from "./Section2.module.scss";
-import building2 from "../../../../assets/building2.jpg";
-import { ArrowButton } from "../../../buttons/Buttons";
-import React from "react";
+import React from 'react';
+import { Link } from 'react-router-dom';
+import './section2.css';
+import img from '../../../../assets/building2.jpg';
 
-const Section_2 = () => {
-  return (
-    <section className={styles.section_2}>
-      <div className={styles.section_2_image_container}>
-        <img src={building2} alt="" />
-      </div>
-      <div className={styles.section_2_slogan}>
-        <h1>
-          Travel to Any place in the world with Traverze Travel, We Can Help You Move
-          Forward
-        </h1>
-      </div>
-      <div className={styles.selection}>
-        <div className={styles.buy}>
-          <h3>Cooperate Packages</h3>
-          <p>
-            Find your place with and immersive photo experience and the most
-            listings, including things you won't find anywhere else
-          </p>
-          <ArrowButton text="Get More Info" path="/" />
-        </div>
-        <div className={styles.rent}>
-          <h3>Conference management</h3>
-          <p>
-            We're creating a seasmless travel expirience - from Aiport transfers ,get lounge access at
-            the airport, let us book and handle all your accommodation needs during your travelling period.
-          
-          </p>
-          <ArrowButton text="See Your Options" path="/" />
-        </div>
+const PILLARS = [
+  {
+    icon: '✈',
+    title: 'Corporate Travel',
+    desc: 'Seamless business travel — premium bookings, event logistics, and VIP lounges.',
+    link: '/enquiry',
+  },
+  {
+    icon: '◆',
+    title: 'Conference Management',
+    desc: 'Delegate flights, hotel blocks, transfers, and on-site coordination.',
+    link: '/enquiry',
+  },
+  {
+    icon: '◎',
+    title: 'Luxury Cruises',
+    desc: 'World-class coastlines with curated, all-inclusive cruise packages.',
+    link: '/Holiday_Packages',
+  },
+];
 
-        <div className={styles.sell}>
-          <h3>Cruises</h3>
-          <p>
-            Wether you get a cash offer throught Real Offers or choose to sell
-            traditionally, we can help you navigate a successful trip.
-          </p>
-          <ArrowButton text="Get intouch with us" path="/" />
+const Section2 = () => (
+  <section className="s2" id="why-sisonke">
+    <div className="s2__inner">
+      {/* 1. Image + badge */}
+      <div className="s2__media">
+        <img src={img} alt="Sisonke Travels offices" className="s2__img" />
+        <div className="s2__badge" aria-hidden="true">
+          <span className="s2__badge-num">20+</span>
+          <span className="s2__badge-text">Years of<br />Excellence</span>
         </div>
       </div>
-    </section>
-  );
-};
 
-export default Section_2;
+      {/* 2. Heading / copy */}
+      <header className="s2__header">
+        <span className="s2__eyebrow">Why Sisonke Travels</span>
+        <h2 className="s2__title">
+          Travel to Any Corner of the World — We Handle Everything
+        </h2>
+        <p className="s2__intro">
+          With over two decades spanning Zimbabwe, Zambia, and beyond, Sisonke Travels
+          delivers a white-glove experience that turns every journey into a story.
+        </p>
+      </header>
+
+      {/* 3. Service cards — full width */}
+      <div className="s2__pillars">
+        {PILLARS.map((p) => (
+          <article key={p.title} className="s2__pillar">
+            <div className="s2__pillar-icon" aria-hidden="true">{p.icon}</div>
+            <h3 className="s2__pillar-title">{p.title}</h3>
+            <p className="s2__pillar-desc">{p.desc}</p>
+            <Link to={p.link} className="s2__pillar-link">
+              Enquire now →
+            </Link>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+);
+
+export default Section2;

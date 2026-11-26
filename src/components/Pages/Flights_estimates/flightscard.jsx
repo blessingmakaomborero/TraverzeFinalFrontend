@@ -1,178 +1,187 @@
 import React from 'react';
-import cx from 'clsx';
-import Cover from './ashutosh.png'
-import { makeStyles } from '@material-ui/core/styles';
-import Card from '@material-ui/core/Card';
-import Button from 'react-bootstrap/Button';
+import { FaPlaneDeparture, FaPlaneArrival, FaClock,
+         FaWifi, FaSuitcase, FaChair } from 'react-icons/fa';
+import { MdFlightTakeoff } from 'react-icons/md';
+import defaultCover from './ashutosh.png';
+import './flights-page.css';
 
-import CardMedia from '@material-ui/core/CardMedia';
-import AirplanemodeActive from '@material-ui/icons/AirplanemodeActive';
-import VerticalTicketRip from '@mui-treasury/components/rip/verticalTicket';
-import { useVerticalRipStyles } from '@mui-treasury/styles/rip/vertical';
+/* ── helpers ─────────────────────────────────────────────────── */
 
-
-const PlaneTicketCards = ({flight}) =>  {
-const mainColor = '#003399';
-const lightColor = '#ecf2ff';
-const borderRadius = 12;
-
-
-const useStyles = makeStyles(({ palette, breakpoints }) => ({
-  card: {
-    overflow: 'visible',
-    background: 'none',
-    display: 'flex',
-    minWidth: 343,
-    minHeight: 150,
-    filter: 'drop-shadow(1px 1px 3px rgba(0, 0, 0, 0.3))',
-    '& $moveLeft, $moveRight': {
-      transition: '0.3s',
-    },
-    '&:hover': {
-      '& $moveLeft': {
-        transform: 'translateX(-8px)',
-      },
-      '& $moveRight': {
-        transform: 'translateX(8px)',
-      },
-    },
-    [breakpoints.up('sm')]: {
-      minWidth: 400,
-    },
-  },
-  left: {
-    borderTopLeftRadius: borderRadius,
-    borderBottomLeftRadius: borderRadius,
-    flexBasis: '33.33%',
-    display: 'flex',
-    backgroundColor: '#fff',
-  },
-  media: {
-    margin: 'auto',
-    width: 80,
-    height: 80,
-    borderRadius: '20%',
-  },
-  right: {
-    borderTopRightRadius: borderRadius,
-    borderBottomRightRadius: borderRadius,
-    flex: 1,
-    padding: 12,
-    display: 'flex',
-    alignItems: 'center',
-    textAlign: 'center',
-    backgroundColor: lightColor,
-  },
-  label: {
-    padding: '0 8px',
-  },
-  heading: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    margin: 0,
-    marginBottom: 4,
-  },
-  subheader: {
-    fontSize: 12,
-    margin: 0,
-    color: palette.text.secondary,
-  },
-  path: {
-    flex: 1,
-    flexBasis: 72,
-    padding: '0 4px',
-  },
-  line: {
-    position: 'relative',
-    margin: '20px 0 16px',
-    borderBottom: '1px dashed rgba(0,0,0,0.38)',
-  },
-  
-  plane: {
-    position: 'absolute',
-    display: 'inline-block',
-    padding: '0 4px',
-    fontSize: 32,
-    backgroundColor: lightColor,
-    top: '50%',
-    left: '50%',
-    transform: 'translate(-50%, -50%) rotate(90deg)',
-  },
-  flight: {
-    fontSize: 14,
-    lineHeight: '24px',
-    minWidth: 48,
-    padding: '0 8px',
-    borderRadius: 40,
-    backgroundColor: '#bed0f5',
-    color: mainColor,
-    display: 'block',
-  },
-  moveLeft: {},
-  moveRight: {},
-}));
-
-  const styles = useStyles();
-  const ripStyles = useVerticalRipStyles({
-    size: 24,
-    rightColor: lightColor,
-    tearColor: mainColor,
-  });
-  return (
-    <Card className={styles.card} elevation={0}>
-      <div className={cx(styles.left, styles.moveLeft)}>
-        <CardMedia
-          className={styles.media}
-          image={flight.planeimg}
-        />
-      </div>
-      <VerticalTicketRip
-        classes={{
-          ...ripStyles,
-          left: cx(ripStyles.left, styles.moveLeft),
-          right: cx(ripStyles.right, styles.moveRight),
-        }}
-      />
-      <div className={cx(styles.right, styles.moveRight)}>
-        <div className={styles.label}>
-          <h2 className={styles.heading}>{flight.From}</h2>
-          <p className={styles.subheader}>{flight.cityA}</p>
-        </div>
-        <div className={styles.path}>
-          <div className={styles.line}>
-            <AirplanemodeActive className={styles.plane} />
-          </div>
-          <span className={styles.flight}>{flight.planename}</span>
-        </div>
-        <div className={styles.label}>
-          <h2 className={styles.heading}>{flight.To}</h2>
-          <p className={styles.subheader}>{flight.cityB}</p>
-        </div>
-        <div className={styles.label}>
-          <h2 className={styles.heading}>$USD {flight.price}</h2>
-          <div>
-          <Button variant="primary" type="submit">
-          Search
-        </Button>
-        </div>
-        </div>
-      </div> 
-    </Card>
-  );
-  
+/** Extract a 3-letter IATA-style code from a full airport string.
+ *  "OR Tambo Intl (JNB)"  →  "JNB"
+ *  "Harare"               →  "HRE"  (first 3 letters uppercased)
+ */
+function iataCode(str = '') {
+  const match = str.match(/\(([A-Z]{3})\)/);
+  if (match) return match[1];
+  return str.replace(/[^a-zA-Z]/g, '').slice(0, 3).toUpperCase() || '---';
 }
 
-  
-PlaneTicketCards.defaultProps = {
-    flight: {
-      id: undefined,
-      planeimg: Cover,
-      From: "platnum",
-      planename: "this and that",
-      To: "travel",
-      cityA: "25 june",
-      cityB: '9',
-      price: '200',
-  
-    }}
-export default PlaneTicketCards;
+/** Very rough flight-duration lookup based on common routes in seed data. */
+const DURATION_MAP = {
+  'HRE-JNB': '1h 50m', 'JNB-HRE': '1h 50m',
+  'HRE-DXB': '7h 10m', 'DXB-HRE': '7h 10m',
+  'HRE-NBO': '2h 40m', 'NBO-HRE': '2h 40m',
+  'JNB-CPT': '2h 10m', 'CPT-JNB': '2h 10m',
+  'HRE-VFA': '1h 10m', 'VFA-HRE': '1h 10m',
+  'HRE-ZNZ': '3h 30m', 'ZNZ-HRE': '3h 30m',
+  'JNB-MRU': '4h 20m', 'MRU-JNB': '4h 20m',
+  'NBO-MLE': '5h 45m', 'MLE-NBO': '5h 45m',
+};
+
+function duration(fromStr, toStr) {
+  const f = iataCode(fromStr);
+  const t = iataCode(toStr);
+  return DURATION_MAP[`${f}-${t}`] || DURATION_MAP[`${t}-${f}`] || 'On Request';
+}
+
+/* ── component ───────────────────────────────────────────────── */
+export default function PlaneTicketCard({ flight = {}, onEnquire }) {
+  const {
+    From      = '',
+    To        = '',
+    cityA     = '',
+    cityB     = '',
+    planename = '',
+    price     = '',
+    planeimg  = null,
+  } = flight;
+
+  const fromCode = iataCode(From);
+  const toCode   = iataCode(To);
+  const dur      = duration(From, To);
+  const hasImg   = Boolean(planeimg);
+
+  /* cheapest-fare badge threshold */
+  const numPrice = Number(price);
+  const isBudget = numPrice > 0 && numPrice < 300;
+  const isPopular = numPrice >= 300 && numPrice < 700;
+
+  const handleEnquire = () => {
+    if (typeof onEnquire !== 'function') return;
+    const formatPlace = (city, code, raw) => {
+      if (city && code && code !== '---') return `${city} (${code})`;
+      if (raw && /\([A-Z]{3}\)/.test(raw)) return raw;
+      if (city) return city;
+      if (raw) return raw;
+      return code || '';
+    };
+    const originLabel = formatPlace(cityA, fromCode, From);
+    const destLabel = formatPlace(cityB, toCode, To);
+    const priceLabel = numPrice > 0 ? `$${numPrice.toLocaleString()} USD` : 'POA';
+    onEnquire({
+      origin: originLabel,
+      destination: destLabel,
+      cabinClass: 'Economy',
+      notes: [
+        `Estimate card request:`,
+        `Airline: ${planename || 'TBC'}`,
+        `Route: ${fromCode} → ${toCode}${cityA || cityB ? ` (${cityA || '?'} → ${cityB || '?'})` : ''}`,
+        `Duration: ${dur}`,
+        `Indicative from: ${priceLabel} per person`,
+        `Cabin: Economy · Direct`,
+      ].join('\n'),
+      meta: { planename, fromCode, toCode, dur, price: numPrice, flightId: flight.id },
+    });
+  };
+
+  return (
+    <article className="fpc-wrap" role="article" aria-label={`Flight from ${cityA} to ${cityB}`}>
+
+      {/* ── AIRLINE HEADER ── */}
+      <div className="fpc-header">
+        <div className="fpc-airline">
+          {hasImg ? (
+            <img
+              className="fpc-airline-logo"
+              src={planeimg}
+              alt={planename}
+              onError={e => { e.currentTarget.src = defaultCover; }}
+            />
+          ) : (
+            <div className="fpc-airline-logo--placeholder" aria-hidden="true">
+              <MdFlightTakeoff />
+            </div>
+          )}
+          <div>
+            <div className="fpc-airline-name">{planename || 'Airline TBC'}</div>
+            <div className="fpc-airline-iata">{fromCode} → {toCode}</div>
+          </div>
+        </div>
+
+        {isBudget  && <span className="fpc-badge">Best Value</span>}
+        {isPopular && <span className="fpc-badge">Popular</span>}
+      </div>
+
+      {/* ── ROUTE ── */}
+      <div className="fpc-route">
+        <div className="fpc-city">
+          <div className="fpc-airport-code">{fromCode}</div>
+          <div className="fpc-city-name">
+            <FaPlaneDeparture style={{ marginRight: 4, color: '#C9A84C', fontSize: '0.7rem' }} />
+            {cityA || From}
+          </div>
+        </div>
+
+        <div className="fpc-route-mid">
+          <div className="fpc-route-line">
+            <div className="fpc-route-dot" />
+            <div className="fpc-route-dashes" />
+            <MdFlightTakeoff className="fpc-plane-icon" aria-hidden="true" />
+            <div className="fpc-route-dashes" />
+            <div className="fpc-route-dot" />
+          </div>
+          <span className="fpc-direct-label">Direct</span>
+        </div>
+
+        <div className="fpc-city fpc-city--right">
+          <div className="fpc-airport-code">{toCode}</div>
+          <div className="fpc-city-name">
+            {cityB || To}
+            <FaPlaneArrival style={{ marginLeft: 4, color: '#C9A84C', fontSize: '0.7rem' }} />
+          </div>
+        </div>
+      </div>
+
+      {/* ── DETAIL CHIPS ── */}
+      <div className="fpc-details">
+        <span className="fpc-detail-chip">
+          <FaClock /> {dur}
+        </span>
+        <span className="fpc-detail-chip">
+          <FaSuitcase /> 23 kg included
+        </span>
+        <span className="fpc-detail-chip">
+          <FaChair /> Economy
+        </span>
+        <span className="fpc-detail-chip">
+          <FaWifi /> In-flight Wi-Fi
+        </span>
+      </div>
+
+      {/* ── PERFORATED DIVIDER ── */}
+      <div className="fpc-divider" aria-hidden="true" />
+
+      {/* ── FOOTER: PRICE + CTA ── */}
+      <div className="fpc-footer">
+        <div>
+          <div className="fpc-price-label">From (per person)</div>
+          <div className="fpc-price">
+            <sup>$</sup>
+            {numPrice > 0 ? numPrice.toLocaleString() : 'POA'}
+          </div>
+          <div className="fpc-price-note">USD · Taxes may apply</div>
+        </div>
+
+        <button
+          className="fpc-book-btn"
+          onClick={handleEnquire}
+          aria-label={`Request a quote for ${cityA} to ${cityB}`}
+        >
+          <MdFlightTakeoff /> Request Quote
+        </button>
+      </div>
+
+    </article>
+  );
+}

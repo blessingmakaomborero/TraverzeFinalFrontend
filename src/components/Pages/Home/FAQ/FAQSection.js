@@ -1,75 +1,57 @@
-import React from 'react';
-import styled from 'styled-components';
-//import { InnerLayout } from '../styles/Layouts';
-import lines from './lines.svg';
+import React, { useState } from 'react';
 import questions from './questions';
-import Question from './Question';
-import GlobalStyle from './GlobalStyle';
-function FAQSection() {
-    return (
-        
-        <OuterLayout>
-        <GlobalStyle />
-        <FaqStyled>
-            <InnerLayout>
-                <h3 className="small-heading">FREQUENTLY <span className='faqspan'>ASKED QUESTIONS </span></h3>
-                <p className="c-para">
-                    Lorem, ipsum dolor sit amet consectetur adipisicing elit. 
-                    Assumenda maxime ipsa nam expedita dolorem distinctio illo 
-                    ad doloribus atque fuga, Nihil laboriosam beatae fugit.
-                </p>
-               
-                <div className="questions-con">
-                    {
-                        questions.map((q)=>{
-                            return <Question key={q.id} {...q} />
-                        })
-                    }
-                </div>
-                
-            </InnerLayout>
-        </FaqStyled>
-        
-        
-        </OuterLayout>
-        
-    )
-}
+import './faq-luxury.css';
 
-const FaqStyled = styled.section`
-    .c-para{
-        width: 60%;
-        margin: 0 auto;
-    }
-    .questions-con{
-        padding-top: 4rem;
-    }
-    .lines{
-        position: absolute;
-        left: 0;
-        top: 300%;
-        width: 100%;
-        z-index: -1;
-        img{
-            width: 100%;
+const FAQItem = ({ title, description, isOpen, onToggle }) => (
+  <div className={`faq-item ${isOpen ? 'faq-item--open' : ''}`}>
+    <button className="faq-item__trigger" onClick={onToggle} aria-expanded={isOpen}>
+      <span className="faq-item__question">{title}</span>
+      <span className="faq-item__icon">
+        {isOpen
+          ? <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M5 12h14"/></svg>
+          : <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M12 5v14M5 12h14"/></svg>
         }
-    }
+      </span>
+    </button>
+    <div className="faq-item__answer">
+      <p>{description}</p>
+    </div>
+  </div>
+);
 
-`;
-const InnerLayout = styled.section`
-    padding: 8rem 0;
-`;
-const OuterLayout = styled.section`
-    padding: 5rem 18rem;
-    @media screen and (max-width: 1347px){
-        padding: 5rem 14rem;
-    }
-    @media screen and (max-width: 1186px){
-        padding: 5rem 8rem;
-    }
-    @media screen and (max-width: 990px){
-        padding: 5rem 4rem;
-    }
-`;
+const FAQSection = () => {
+  const [openId, setOpenId] = useState(1);
+  const toggle = (id) => setOpenId(openId === id ? null : id);
+
+  return (
+    <section className="faq-section">
+      <div className="container">
+        <div className="faq-section__inner">
+          <div className="faq-section__header">
+            <span className="section-label">Got Questions?</span>
+            <h2 className="section-title" style={{ color: '#0A1628' }}>
+              Frequently Asked Questions
+            </h2>
+            <hr className="section-divider" />
+            <p style={{ color: '#4A4A6A', fontFamily: 'Lato, sans-serif', lineHeight: 1.8, maxWidth: '420px' }}>
+              Everything you need to know about booking your perfect journey with Sisonke Travels.
+            </p>
+          </div>
+
+          <div className="faq-section__list">
+            {questions.map((q) => (
+              <FAQItem
+                key={q.id}
+                {...q}
+                isOpen={openId === q.id}
+                onToggle={() => toggle(q.id)}
+              />
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+};
 
 export default FAQSection;

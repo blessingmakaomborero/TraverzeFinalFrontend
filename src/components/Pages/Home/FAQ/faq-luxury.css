@@ -1,0 +1,106 @@
+/* ════════════════════════════════════════
+   SISONKE TRAVELS — FAQ SECTION
+   ════════════════════════════════════════ */
+.faq-section {
+  padding: 88px 0;
+  background: #F8FAFC;
+}
+
+.faq-section__inner {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr;
+  gap: 5rem;
+  align-items: start;
+}
+
+.faq-section__header { position: sticky; top: 100px; }
+
+.faq-section__list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* FAQ Item */
+.faq-item {
+  background: #FFFFFF;
+  border-radius: 12px;
+  border: 1px solid #E2E8F0;
+  overflow: hidden;
+  transition: box-shadow 0.3s ease, border-color 0.3s ease;
+}
+
+.faq-item--open {
+  box-shadow: 0 8px 32px rgba(10, 26, 58, 0.10);
+  border-color: rgba(42, 167, 255, 0.30);
+}
+
+.faq-item__trigger {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1.2rem 1.4rem;
+  background: none;
+  border: none;
+  cursor: pointer;
+  text-align: left;
+  gap: 1rem;
+}
+
+.faq-item__trigger:focus-visible {
+  outline: 2px solid #2AA7FF;
+  outline-offset: -2px;
+  border-radius: 12px;
+}
+
+.faq-item__question {
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #0A1A3A;
+  line-height: 1.4;
+}
+
+.faq-item__icon {
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1.5px solid #0D47A1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #0D47A1;
+  transition: all 0.3s ease;
+}
+
+.faq-item--open .faq-item__icon {
+  background: linear-gradient(90deg, #0D47A1, #2AA7FF);
+  border-color: transparent;
+  color: #FFFFFF;
+}
+
+.faq-item__answer {
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 0.4s cubic-bezier(0.4, 0, 0.2, 1),
+              padding 0.4s ease;
+}
+
+.faq-item--open .faq-item__answer {
+  max-height: 400px;
+  padding: 0 1.4rem 1.2rem;
+}
+
+.faq-item__answer p {
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: 0.88rem;
+  color: #475569;
+  line-height: 1.85;
+}
+
+@media (max-width: 860px) {
+  .faq-section__inner { grid-template-columns: 1fr; gap: 2.5rem; }
+  .faq-section__header { position: static; }
+}
