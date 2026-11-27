@@ -1,116 +1,66 @@
-// App.js
-import React, { useState, useEffect, useRef } from "react";
-import "./gallery.css";
-import axios from "axios";
-import Feed from "./Gallery";
+import React from 'react';
+import { Link } from 'react-router-dom';
+import './gallery-luxury.css';
 
-import Slider from "react-slick";
+// Use available local assets as destination showcase
+import img1 from '../../../../assets/building1.jpg';
+import img2 from '../../../../assets/building2.jpg';
+import img3 from '../../../../assets/building3.jpg';
+import img4 from '../../../../assets/building5.jpg';
+import img5 from '../../../../assets/building6.jpg';
+import img6 from '../../../../assets/building7.jpg';
+import img7 from '../../../../assets/dest-1.jpg';
+import img8 from '../../../../assets/s.jpg';
 
-import "slick-carousel/slick/slick.css";
-import "slick-carousel/slick/slick-theme.css";
+const DESTINATIONS = [
+  { img: img1, label: 'Victoria Falls, Zimbabwe', span: 'wide' },
+  { img: img2, label: 'Cape Town, South Africa', span: 'tall' },
+  { img: img3, label: 'Zanzibar, Tanzania', span: 'normal' },
+  { img: img4, label: 'Dubai, UAE', span: 'normal' },
+  { img: img5, label: 'Masai Mara, Kenya', span: 'wide' },
+  { img: img6, label: 'Maldives', span: 'normal' },
+  { img: img7, label: 'Mauritius', span: 'tall' },
+  { img: img8, label: 'Bali, Indonesia', span: 'normal' },
+];
 
-const Gallry = ({ token, ...props }) => {
-  const [nav1, setNav1] = useState(null);
-  const [nav2, setNav2] = useState(null);
-  const [slider1, setSlider1] = useState(null);
-  const [slider2, setSlider2] = useState(null);
-  const [feeds, setFeedsData] = useState([]);
-  //use useRef to store the latest value of the prop without firing the effect
-  const tokenProp = useRef(token);
-  tokenProp.current = token;
+const GalleryItem = ({ img, label, span }) => (
+  <div className={`gallery-item gallery-item--${span}`}>
+    <img src={img} alt={label} loading="lazy" />
+    <div className="gallery-item__overlay">
+      <span className="gallery-item__label">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+          <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>
+        </svg>
+        {label}
+      </span>
+    </div>
+  </div>
+);
 
-  useEffect(() => {
-    setNav1(slider1);
-    setNav2(slider2);
-  });
+const Gallery = () => (
+  <section className="gallery-section">
+    <div className="container">
+      <div className="gallery-section__header">
+        <span className="section-label">Our Destinations</span>
+        <h2 className="section-title" style={{ color: '#0A1628' }}>
+          Dream Destinations Await
+        </h2>
+        <hr className="section-divider" />
+      </div>
 
-  const settingsMain = {
-    slidesToShow: 1,
-    slidesToScroll: 1,
-    arrows: false,
-    fade: true,
-    asNavFor: ".slider-nav",
-  };
+      <div className="gallery-masonry">
+        {DESTINATIONS.map((d, i) => (
+          <GalleryItem key={i} {...d} />
+        ))}
+      </div>
 
-  const settingsThumbs = {
-    slidesToShow: 3,
-    slidesToScroll: 1,
-    asNavFor: ".slider-for",
-    dots: false,
-
-    swipeToSlide: true,
-    focusOnSelect: true,
-    centerPadding: "10px",
-    infinite: true,
-    autoplay: true,
-    autoplaySpeed: 3500,
-    className: "center",
-    centerMode: false,
-  };
-
-  useEffect(() => {
-    // this is to avoid memory leaks
-    const abortController = new AbortController();
-
-    async function fetchInstagramPost() {
-      try {
-        axios
-          .get(
-            `https://graph.instagram.com/me/media?fields=id,media_type,media_url,caption&limit=${props.limit}&access_token=${tokenProp.current}`
-          )
-          .then((resp) => {
-            setFeedsData(resp.data.data);
-          });
-      } catch (err) {
-        console.log("error", err);
-      }
-    }
-
-    // manually call the fecth function
-    fetchInstagramPost();
-
-    return () => {
-      // cancel pending fetch request on component unmount
-      abortController.abort();
-    };
-  }, [props.limit]);
-
-  return (
-  <section className="sectionsa" >
-      
-    <div>
-    <h1 className="galleryheader">Our Gallery</h1>
-      <div className="slider-wrapper">
-        <Slider
-          {...settingsMain}
-          asNavFor={nav2}
-          ref={(slider) => setSlider1(slider)}
-        >
-          {feeds.map((feed) => (
-            <div className="container" key={feed.id}>
-              <Feed key={feed.id} feed={feed} />
-            </div>
-          ))}
-        </Slider>
-        <section className="collection">
-          <div className="thumbnail-slider-wrap">
-            <Slider
-              {...settingsThumbs}
-              asNavFor={nav1}
-              ref={(slider) => setSlider2(slider)}
-            >
-              {feeds.map((feed) => (
-                <div className="slick-slide-image">
-                  <Feed key={feed.id} feed={feed} />
-                </div>
-              ))}
-            </Slider>
-          </div>
-        </section>
+      <div className="gallery-section__cta">
+        <Link to="/Holiday_Packages" className="btn-gold">
+          Explore All Destinations
+        </Link>
       </div>
     </div>
-    </section>
-  );
-};
+  </section>
+);
 
-export default Gallry;
+export default Gallery;

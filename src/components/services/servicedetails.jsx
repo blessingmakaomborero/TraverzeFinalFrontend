@@ -124,7 +124,7 @@ const SingleService = () => {
                       <ul className="sidebarList">
                         <li className="sidebarListItem">
                           <Link className="link" to="/">
-                            Traverze Holidays
+                            Sisonke Travels Holidays
                           </Link>
                         </li>
                         <li className="sidebarListItem">

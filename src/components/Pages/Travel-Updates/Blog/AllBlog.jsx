@@ -1,51 +1,203 @@
-import React from "react"
-import "./BlogHome.css"
-import { BACKEND_URL } from "../../../../customHooks/helper"
-import { useQuery } from "@apollo/client"
-import BlogCard from "./BlogCard";
-import {css} from "@emotion/react";
-import {PropagateLoader} from "react-spinners";
-import { BLOGS } from "../../../../utils/Queries"
+import React, { useState, useMemo } from 'react';
+import { Link } from 'react-router-dom';
+import { useQuery } from '@apollo/client';
+import { PropagateLoader } from 'react-spinners';
+import { BACKEND_URL } from '../../../../customHooks/helper';
+import { BLOGS } from '../../../../utils/Queries';
+import BlogCard from './BlogCard';
+import './blog-luxury.css';
 
+import { IoSearchOutline, IoClose } from 'react-icons/io5';
+import { FaStar, FaRegStar, FaArrowRight, FaCalendarAlt, FaNewspaper } from 'react-icons/fa';
+
+/* ── categories derived from data ── */
+const DEFAULT_CATS = ['All', 'Destinations', 'Travel Tips', 'Luxury', 'Honeymoon', 'Safari', 'Beach'];
+
+function fmtDate(iso) {
+  if (!iso) return '';
+  try {
+    return new Date(iso).toLocaleDateString('en-GB', { day:'numeric', month:'short', year:'numeric' });
+  } catch { return iso; }
+}
+
+function Stars({ n }) {
+  const count = Math.min(5, Math.max(0, Math.round(Number(n) / 2 || 0)));
+  return (
+    <div className="bl-featured__stars">
+      {Array.from({ length: 5 }).map((_, i) =>
+        i < count ? <FaStar key={i} /> : <FaRegStar key={i} style={{ opacity:.35 }} />
+      )}
+    </div>
+  );
+}
 
 const AllBlog = () => {
   const { loading, data, error } = useQuery(BLOGS);
-  const override = css`
-	    display:block;
-		margin: 0 auto;
-		border-color: blue;
-	`;
+  const [search,  setSearch]  = useState('');
+  const [activeCat, setCat]   = useState('All');
 
-    
- // const [items, setItems] = useState(BlogData)
-  
-  if (loading) return <PropagateLoader Loading={loading} css={override} size={20}/>
-  if(error) console.log(error)
-  if(data) console.log(data)
-  
+  const blogs = useMemo(() => data?.blogs?.data ?? [], [data]);
+
+  /* featured = highest rating */
+  const featured = useMemo(() => {
+    if (!blogs.length) return null;
+    return [...blogs].sort((a, b) =>
+      (b.attributes.rating || 0) - (a.attributes.rating || 0)
+    )[0];
+  }, [blogs]);
+
+  /* filtered list (exclude featured from grid) */
+  const filtered = useMemo(() => {
+    let list = blogs.filter(b => b.id !== featured?.id);
+
+    if (activeCat !== 'All') {
+      list = list.filter(b =>
+        b.attributes.title?.toLowerCase().includes(activeCat.toLowerCase()) ||
+        b.attributes.paragraph?.toLowerCase().includes(activeCat.toLowerCase())
+      );
+    }
+
+    if (search.trim()) {
+      const q = search.toLowerCase();
+      list = list.filter(b =>
+        b.attributes.title?.toLowerCase().includes(q) ||
+        b.attributes.paragraph?.toLowerCase().includes(q)
+      );
+    }
+
+    return list;
+  }, [blogs, featured, activeCat, search]);
+
+  /* ── loading ── */
+  if (loading) return (
+    <div style={{ display:'flex', justifyContent:'center', padding:'80px 0' }}>
+      <PropagateLoader color="#C9A84C" size={16} />
+    </div>
+  );
+
+  if (error) {
+    console.error(error);
+    return (
+      <div className="bl-empty" style={{ padding:'80px 24px', textAlign:'center' }}>
+        <div className="bl-empty__icon"><FaNewspaper /></div>
+        <h3>Unable to load articles</h3>
+        <p>Please try again later.</p>
+      </div>
+    );
+  }
+
+  /* ── featured article data ── */
+  const fa = featured?.attributes;
+  const faCover = fa?.Cover?.data?.attributes?.url
+    ? `${BACKEND_URL}${fa.Cover.data.attributes.url}`
+    : null;
+
   return (
     <>
-     <section className='blog top'>
-        <div className='container'>
-          <div className='content grid'>
-          {data.blogs.data.map((blog) => {
-              return <BlogCard key={blog.id} item={blog} 
-              blog={{
-                title: `${blog.attributes.title}`,
-                para: `${blog.attributes.paragraph}`,
-                cover: `${BACKEND_URL}${blog.attributes.Cover.data.attributes.url}`,
-                rating: `${blog.attributes.rating}`,
-                date:`${blog.attributes.createdAt}`,
-                id: `${blog.id}`,
-
-              }}
-              />
-            })}
+      {/* ── TOOLBAR ── */}
+      <div className="bl-toolbar">
+        <div className="bl-toolbar__inner">
+          <div className="bl-cats" role="group" aria-label="Filter by category">
+            {DEFAULT_CATS.map(cat => (
+              <button
+                key={cat}
+                className={`bl-cat${activeCat === cat ? ' bl-cat--active' : ''}`}
+                onClick={() => setCat(cat)}
+              >
+                {cat}
+              </button>
+            ))}
+          </div>
+          <div className="bl-search">
+            <IoSearchOutline className="bl-search__icon" />
+            <input
+              type="text"
+              placeholder="Search articles…"
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+            />
+            {search && (
+              <button
+                onClick={() => setSearch('')}
+                style={{ position:'absolute', right:10, background:'none', border:'none', color:'#9CA3AF', cursor:'pointer', fontSize:'.9rem', display:'flex', alignItems:'center' }}
+                aria-label="Clear search"
+              >
+                <IoClose />
+              </button>
+            )}
           </div>
         </div>
-      </section>
-    </>
-  )
-}
+      </div>
 
-export default AllBlog
+      {/* ── BODY ── */}
+      <div className="bl-body">
+
+        {/* ── FEATURED POST ── */}
+        {featured && !search && activeCat === 'All' && (
+          <Link to={`/singlepage/${fa?.Slug || featured.id}`} className="bl-featured" style={{ textDecoration:'none' }}>
+            <div className="bl-featured__img">
+              {faCover
+                ? <img src={faCover} alt={fa.title} />
+                : <div style={{ width:'100%', height:'100%', background:'linear-gradient(135deg,#0A1628,#1E3460)', display:'flex', alignItems:'center', justifyContent:'center', fontSize:'3rem' }}>✈️</div>
+              }
+              <span className="bl-featured__badge">✨ Featured</span>
+            </div>
+            <div className="bl-featured__body">
+              <div className="bl-featured__meta">
+                <span className="bl-featured__cat">Travel Insight</span>
+                <span className="bl-featured__date">
+                  <FaCalendarAlt style={{ marginRight:4, color:'#C9A84C' }} />
+                  {fmtDate(fa?.createdAt)}
+                </span>
+              </div>
+              <h2 className="bl-featured__title">{fa?.title}</h2>
+              <Stars n={fa?.rating} />
+              <p className="bl-featured__para">{fa?.paragraph}</p>
+              <span className="bl-featured__link">
+                Read Full Article <FaArrowRight style={{ fontSize:'.75rem' }} />
+              </span>
+            </div>
+          </Link>
+        )}
+
+        {/* results count */}
+        <p className="bl-count">
+          Showing <strong>{filtered.length}</strong> article{filtered.length !== 1 ? 's' : ''}
+          {activeCat !== 'All' && <> in <strong>{activeCat}</strong></>}
+          {search && <> matching <strong>"{search}"</strong></>}
+        </p>
+
+        {/* ── GRID ── */}
+        {filtered.length === 0 ? (
+          <div className="bl-empty">
+            <div className="bl-empty__icon"><FaNewspaper /></div>
+            <h3>No articles found</h3>
+            <p>Try a different category or clear the search.</p>
+          </div>
+        ) : (
+          <div className="bl-grid">
+            {filtered.map(blog => (
+              <BlogCard
+                key={blog.id}
+                blog={{
+                  id:       blog.id,
+                  slug:     blog.attributes.Slug,
+                  title:    blog.attributes.title,
+                  para:     blog.attributes.paragraph,
+                  cover:    blog.attributes.Cover?.data?.attributes?.url
+                              ? `${BACKEND_URL}${blog.attributes.Cover.data.attributes.url}`
+                              : undefined,
+                  rating:   blog.attributes.rating,
+                  date:     blog.attributes.createdAt,
+                  category: 'Travel',
+                }}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+    </>
+  );
+};
+
+export default AllBlog;

@@ -1,150 +1,99 @@
-import React from "react";
-import Slider from "react-slick";
-import "./Slider.css";
-import "slick-carousel/slick/slick.css";
-import "slick-carousel/slick/slick-theme.css";
-import { BACKEND_URL } from "../../customHooks/helper";
-import "./rotate.scss";
-import styled from "styled-components";
-import ServiceCard from "./servicescard";
-import {css} from "@emotion/react";
-import {PropagateLoader} from "react-spinners";
-import { useQuery } from "@apollo/client";
-import { SERVICES } from "../../utils/Queries";
+import React from 'react';
+import { Link } from 'react-router-dom';
+import { useQuery } from '@apollo/client';
+import { SERVICES } from '../../utils/Queries';
+import { BACKEND_URL } from '../../customHooks/helper';
+import './allservices.css';
 
-const Allservices = () => {
+import flightIcon from '../../assets/flights.png';
+import holidayIcon from '../../assets/holiday.png';
+import visaIcon from '../../assets/visa-assistance.png';
+import insuranceIcon from '../../assets/travel-insurance.png';
+import transferIcon from '../../assets/passport.png';
+import conferenceIcon from '../../assets/conference.png';
+import cruiseIcon from '../../assets/cruise.png';
 
-  const settings = {
-    dots: false,
-    arrows: true,
-    infinite: true,
-    slidesToShow: 3,
-    slidesToScroll: 1,
-    autoplay: true,
-    autoplaySpeed: 2000,
-    centerMode: false,
+const FALLBACK_ICONS = [flightIcon, holidayIcon, visaIcon, insuranceIcon, transferIcon, conferenceIcon, cruiseIcon];
 
-    responsive: [
-      {
-        breakpoint: 1024,
-        settings: {
-          slidesToShow: 3,
-          slidesToScroll: 1,
-          infinite: true,
-          dots: false,
-        },
-      },
-      {
-        breakpoint: 768,
-        settings: {
-          slidesToShow: 2,
-          slidesToScroll: 1,
-          initialSlide: 1,
-        },
-      },
-      
-      {
-        breakpoint: 600,
-        settings: {
-          slidesToShow: 2,
-          slidesToScroll: 1,
-          initialSlide: 1,
-        },
-      },
-      {
-        breakpoint: 480,
-        settings: {
-          slidesToShow: 1,
-          slidesToScroll: 1,
-        },
-      },
-    ],
-  };
+const ServiceCard = ({ service, index }) => {
+  const iconUrl = service.attributes?.Icon?.data?.attributes?.url
+    ? `${BACKEND_URL}${service.attributes.Icon.data.attributes.url}`
+    : FALLBACK_ICONS[index % FALLBACK_ICONS.length];
 
-  const { loading, data, error } = useQuery(SERVICES);
-  const override = css`
-  display:block;
-margin: 0 auto;
-border-color: blue;
-`;
-
-  if (loading) return <PropagateLoader color='#007bff' Loading={loading} css={override} size={20}/>;
-  if (error) console.log(error);
-  if (data) console.log(data);
-
+  const subTitle = service.attributes?.subTitle || '';
+  const preview = typeof subTitle === 'string'
+    ? subTitle.replace(/[#*[\]]/g, '').substring(0, 90)
+    : 'Premium travel service';
   return (
-    <Div className="service">
-      <Section id="services">
-        <Slider  {...settings}>
-          {data.services.data.map((service,index)=> {
-            return (
-              <ServiceCard
-                key={index}
-                item={service}
-                service={{
-                  title: `${service.attributes.title}`,
-                  subTitle: `${service.attributes.subTitle}`,
-                Icon: `${BACKEND_URL}${service.attributes.Icon.data.attributes.url}`,
-                  id: `${service.id}`,
-                }}
-              />
-            );
-          })}
-        </Slider>
-      </Section>
-      
-    </Div>
+    <Link to={`/servicesingle/${service.attributes?.Slug || service.id}`} className="svc-card">
+      <span className="svc-card__num">{String(index + 1).padStart(2, '0')}</span>
+      <div className="svc-card__icon-wrap">
+        <img src={iconUrl} alt={service.attributes?.title} className="svc-card__icon" />
+      </div>
+      <h3 className="svc-card__title">{service.attributes?.title}</h3>
+      <p className="svc-card__desc">{preview}…</p>
+      <span className="svc-card__link">
+        Learn more
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+          <path d="M5 12h14M12 5l7 7-7 7"/>
+        </svg>
+      </span>
+    </Link>
   );
 };
+
+const SkeletonCard = () => (
+  <div className="svc-card svc-card--skeleton">
+    <div className="svc-skeleton__icon" />
+    <div className="svc-skeleton__line svc-skeleton__line--title" />
+    <div className="svc-skeleton__line" />
+    <div className="svc-skeleton__line svc-skeleton__line--short" />
+  </div>
+);
+
+const Allservices = () => {
+  const { loading, data, error } = useQuery(SERVICES);
+  const services = data?.services?.data || [];
+
+  return (
+    <section className="services-section" id="what-we-offer">
+      <div className="services-section__inner">
+        {/* Header ON TOP */}
+        <header className="services-section__header">
+          <span className="services-section__eyebrow">What We Offer</span>
+          <h2 className="services-section__title">
+            World-Class <em>Travel Services</em>
+          </h2>
+          <p className="services-section__intro">
+            For over <strong>20 years</strong>, Sisonke Travels has been the trusted partner
+            of travellers across Africa and beyond — visas, safaris, and every detail handled.
+          </p>
+          <div className="services-section__trust">
+            {[
+              { icon: '✈', label: '200+ Airlines' },
+              { icon: '◎', label: '90+ Destinations' },
+              { icon: '★', label: '20 Yrs Experience' },
+              { icon: '◆', label: '15,000+ Clients' },
+            ].map((t) => (
+              <div className="svc-trust-chip" key={t.label}>
+                <span className="svc-trust-chip__icon" aria-hidden>{t.icon}</span>
+                <span className="svc-trust-chip__label">{t.label}</span>
+              </div>
+            ))}
+          </div>
+        </header>
+
+        {/* Cards BELOW — full-width grid */}
+        <div className="svc-grid">
+          {loading || error
+            ? Array(6).fill(0).map((_, i) => <SkeletonCard key={i} />)
+            : services.map((service, i) => (
+                <ServiceCard key={service.id} service={service} index={i} />
+              ))}
+        </div>
+      </div>
+    </section>
+  );
+};
+
 export default Allservices;
-
-const Section = styled.section`
-  padding: 2rem 0;
-  
-  grid-template-columns: repeat(auto-fit, minmax(255px, 1fr));
-  gap: 1rem;
-  margin-borders: solid;
-  border-radius: 25px;
-  justify-content: center;
-
-  .service {
-    display: flex;
-    justify-content: center;
-    flex-direction: column;
-    border-radius: 25px;
-    gap: 1rem;
-    position: left;
-    padding: 2rem 2rem;
-    background-color: aliceblue;
-    box-shadow: rgba(100, 100, 111, 0.2) 0px 7px 29px 0px;
-    transition: 0.3s ease-in-out;
-    &:hover {
-      transform: translateX(0.4rem) translateY(-1rem);
-      box-shadow: rgba(0, 0, 0, 0.35) 0px 5px 15px;
-    }
-    .icon {
-      justify-content: fixed;
-      border-bottom: 3px solid #1770b0;
-      img {
-        height: 3.4rem;
-        justify-content: relative;
-      }
-    }
-  }
-  @media screen and (min-width: 280px) and (max-width: 720px) {
-    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
-  }
-  @media screen and (min-width: 720px) and (max-width: 1080px) {
-    grid-template-columns: repeat(2, 1fr);
-  }
-`;
-
-const Div = styled.section`
-  .head {
-    margin: auto;
-    border-radius: 25px;
-    .center {
-      overflow: hidden;
-    }
-  }
-`;

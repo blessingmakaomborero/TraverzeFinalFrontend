@@ -13,13 +13,19 @@ const EmailForm = props => {
     const [loading, setLoading] = useState(false)
 
     function getOrCreateUser(callback) {
+        const key = process.env.REACT_APP_CE_PRIVATE_KEY
+        if (!key) {
+            setLoading(false)
+            alert('Live chat is unavailable. Please email enquiries@sisonketravels.co.zw or use the Tara AI chat on the site.')
+            return
+        }
         axios.put(
             'https://api.chatengine.io/users/',
             {username: email, email: email, secret: email},
-            {headers: {"Private-Key": process.env.REACT_APP_CE_PRIVATE_KEY}}
+            {headers: {"Private-Key": key}}
         )
         .then(r => callback(r.data))
-        .catch(e => console.log('Get or create user error', e))
+        .catch(e => { setLoading(false); console.log('Get or create user error', e) })
     }
 
     function getOrCreateChat(callback) {
@@ -33,14 +39,12 @@ const EmailForm = props => {
             }}
         )
         .then(r => callback(r.data))
-        .catch(e => console.log('Get or create chat error', e))
+        .catch(e => { setLoading(false); console.log('Get or create chat error', e) })
     }
 
     function handleSubmit(event) {
         event.preventDefault();
         setLoading(true)
-
-        console.log('Sending Email', email)
 
         getOrCreateUser(
             user => {
@@ -101,7 +105,7 @@ const EmailForm = props => {
                 />
 
                 <div style={styles.topText}>
-                    Welcome to Traverze <br /> support Chat 👋
+                    Welcome to Sisonke Travels <br /> support Chat 👋
                 </div>
 
                 <form 

@@ -94,6 +94,7 @@ const ALL_PACKAGES = gql`
         id
         attributes{
           title
+          Slug
           description
           includes
           PeopleSharing
@@ -145,6 +146,7 @@ const HOLIDAY_PACKAGES_CARDS = gql`
         id
         attributes{
           title
+          Slug
           description
           includes
           excludes
@@ -195,6 +197,7 @@ const WEEKENDBREAKS = gql`
         id
         attributes{
           title
+          Slug
           description
           includes
           excludes
@@ -295,6 +298,7 @@ const LONGTERMS = gql`
         id
         attributes{
           title
+          Slug
           description
           includes
           excludes
@@ -341,8 +345,10 @@ const PACKAGE = gql`
 query package ($id: ID){
   package(id: $id) {
   data{
+    id
     attributes{
       title
+      Slug
           description
           includes
           excludes
@@ -387,6 +393,34 @@ query package ($id: ID){
     }
 `;
 
+const PACKAGE_BY_SLUG = gql`
+  query packageBySlug($slug: String!) {
+    packages(filters: { Slug: { eq: $slug } }, pagination: { limit: 1 }) {
+      data {
+        id
+        attributes {
+          title
+          Slug
+          description
+          includes
+          excludes
+          itinerary
+          activities
+          duration
+          PeopleSharing
+          flights
+          meals
+          preview_images { data { attributes { url } } }
+          cost
+          location { data { attributes { City } } }
+          categories { data { attributes { Category } } }
+          preview_image { data { attributes { url } } }
+        }
+      }
+    }
+  }
+`;
+
 const BLOGS = gql`
 query blogs{
   blogs{
@@ -394,6 +428,7 @@ query blogs{
       id
       attributes{
         title
+        Slug
         subTitle
         rating
         createdAt
@@ -430,10 +465,16 @@ query blog($id: ID){
       id
       attributes{
         title
+        Slug
+        subTitle
         rating
         createdAt
         paragraph
         Description
+        para1
+        para2
+        para3
+        quote
         Cover{
           data{
             attributes{
@@ -454,6 +495,31 @@ query blog($id: ID){
   }}
 `;
 
+const BLOG_BY_SLUG = gql`
+  query blogBySlug($slug: String!) {
+    blogs(filters: { Slug: { eq: $slug } }, pagination: { limit: 1 }) {
+      data {
+        id
+        attributes {
+          title
+          Slug
+          subTitle
+          rating
+          createdAt
+          paragraph
+          Description
+          para1
+          para2
+          para3
+          quote
+          Cover { data { attributes { url } } }
+          news_update { data { attributes { Newscategory } } }
+        }
+      }
+    }
+  }
+`;
+
 const SERVICES = gql`
 query services{
   services{
@@ -461,6 +527,7 @@ query services{
       id
       attributes{
         title
+        Slug
         subTitle
         Icon{
           data{
@@ -500,6 +567,7 @@ query service($id: ID){
       attributes{
         info
         title
+        Slug
         subTitle
         Icon{
           data{
@@ -518,6 +586,24 @@ query service($id: ID){
     }
     }
   }}
+`;
+
+const SERVICE_BY_SLUG = gql`
+  query serviceBySlug($slug: String!) {
+    services(filters: { Slug: { eq: $slug } }, pagination: { limit: 1 }) {
+      data {
+        id
+        attributes {
+          info
+          title
+          Slug
+          subTitle
+          Icon { data { attributes { url } } }
+          image { data { attributes { url } } }
+        }
+      }
+    }
+  }
 `;
 const HEROVIDEO = gql`
 query service($id: ID){
@@ -591,4 +677,8 @@ const FILTERED_CARDS = gql`
   }
 `;
 
-export { BUY_CARDS, BLOGS, BLOG, FILTERED_CARDS, HOLIDAY_PACKAGES_CARDS,PACKAGE ,ALL_PACKAGES, GROUPTOURS,WEEKENDBREAKS,LONGTERMS,SERVICES,SERVICE,HERO,HEROVIDEO,FLIGHT,FLIGHTS};
+export {
+  BUY_CARDS, BLOGS, BLOG, BLOG_BY_SLUG, FILTERED_CARDS, HOLIDAY_PACKAGES_CARDS,
+  PACKAGE, PACKAGE_BY_SLUG, ALL_PACKAGES, GROUPTOURS, WEEKENDBREAKS, LONGTERMS,
+  SERVICES, SERVICE, SERVICE_BY_SLUG, HERO, HEROVIDEO, FLIGHT, FLIGHTS,
+};

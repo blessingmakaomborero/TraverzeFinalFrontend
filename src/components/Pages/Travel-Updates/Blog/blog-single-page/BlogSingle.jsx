@@ -31,9 +31,7 @@ border-color: blue;
   const { loading, data, error } = useQuery(BLOG, { variables: { id: id } });
 
   if (loading) return <PropagateLoader Loading={loading} css={override} size={20}/>
-  if (error) console.log(error);
-  if (data) console.log(data);
-
+  if (!data?.blog?.data) return <div style={{ padding: '6rem 2rem', textAlign: 'center' }}>Blog post not found.</div>;
   const { title, paragraph, Description, rating, createdAt, Cover } =
     data.blog.data.attributes;
 
@@ -56,8 +54,8 @@ border-color: blue;
               <div className="main-content">
                 <div className="imagpost">
                   <img
-                    src={`${BACKEND_URL}${Cover.data.attributes.url}`}
-                    alt=""
+                    src={Cover?.data?.attributes?.url ? `${BACKEND_URL}${Cover.data.attributes.url}` : ''}
+                    alt={title}
                   />
                 </div>
 

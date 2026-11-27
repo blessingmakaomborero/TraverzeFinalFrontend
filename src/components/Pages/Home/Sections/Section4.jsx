@@ -1,60 +1,132 @@
-import styles from "./Section4.module.scss";
-import building3 from "../../../../assets/building4.jpg";
-import React from "react";
+import React, { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import img from '../../../../assets/building4.jpg';
+import './section4.css';
 
-const Section4 = () => {
+const STATS = [
+  { value: 20, suffix: '+', label: 'Years Experience' },
+  { value: 12257, suffix: '+', label: 'Happy Clients' },
+  { value: 50, suffix: '+', label: 'Destinations' },
+  { value: 2157, suffix: '+', label: 'Luxury Trips Arranged' },
+];
+
+const AWARDS = [
+  'IATA Accredited',
+  'ZATA Member',
+  'Best Travel Agency Zimbabwe 2023',
+  'SATSA Certified',
+];
+
+const Counter = ({ value, suffix }) => {
+  const [count, setCount] = useState(0);
+  const ref = useRef(null);
+  const started = useRef(false);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !value) return undefined;
+
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const finish = () => setCount(value);
+
+    const run = () => {
+      if (started.current) return;
+      started.current = true;
+      if (prefersReduced) {
+        finish();
+        return;
+      }
+      const duration = 1000;
+      const start = performance.now();
+      const tick = (now) => {
+        const t = Math.min(1, (now - start) / duration);
+        setCount(t >= 1 ? value : Math.floor(value * t));
+        if (t < 1) requestAnimationFrame(tick);
+        else finish();
+      };
+      requestAnimationFrame(tick);
+    };
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) run();
+      },
+      { threshold: 0.05 },
+    );
+    observer.observe(el);
+
+    const rect = el.getBoundingClientRect();
+    if (rect.top < window.innerHeight && rect.bottom > 0) run();
+
+    /* Guarantee real totals even if IntersectionObserver never fires */
+    const failsafe = window.setTimeout(() => {
+      started.current = true;
+      finish();
+    }, 1200);
+
+    return () => {
+      observer.disconnect();
+      window.clearTimeout(failsafe);
+    };
+  }, [value]);
+
   return (
-    <section className={styles.section_4}>
-      <div className={styles.section_4_title}>
-        <h1>
-          The best and reliable travel agency for  more than 19 years of expirience in the industry
-        </h1>
-      </div>
-      <div className={styles.section_4_content}>
-        <div className={styles.image_container}>
-          <img src={building3} alt="building" />
-        </div>
-        <div className={styles.info}>
-          <p>
-            Search and Travel to your dream places, let us tailor make your vaccation trips at affordable prices, but with the
-            best quality. Only available at Traverze Travel
-          </p>
-
-          <div className={styles.rows}>
-            {/* ROW1 */}
-            <div className={styles.row_1}>
-              {/* FACT1 */}
-              <div className={styles.fact}>
-                <h2>10234</h2>
-                <h3>Best Travel Places</h3>
-              </div>
-
-              {/* FACT2 */}
-              <div className={styles.fact}>
-                <h2>11234</h2>
-                <h3>Holiday Trips </h3>
-              </div>
-            </div>
-
-            {/* ROW2 */}
-            <div className={styles.row_1}>
-              {/* FACT1 */}
-              <div className={styles.fact}>
-                <h2>2157</h2>
-                <h3>Cruises</h3>
-              </div>
-
-              {/* FACT2 */}
-              <div className={styles.fact}>
-                <h2>12257</h2>
-                <h3>Happy Clients</h3>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
+    <span ref={ref} className="s4__stat-num" data-stat-value={value}>
+      {count.toLocaleString()}{suffix}
+    </span>
   );
 };
+
+const Section4 = () => (
+  <section className="s4">
+    {/* Top gold bar */}
+    <div className="s4__gold-bar" />
+
+    <div className="s4__inner container">
+      {/* Top stack: heading → copy → badges → CTA */}
+      <div className="s4__text-col">
+        <span className="section-label">Our Track Record</span>
+        <h2 className="section-title section-title--white">
+          Africa&apos;s Most Trusted Travel Partner
+        </h2>
+        <hr className="section-divider" />
+        <p className="s4__desc">
+          Since 2003, Sisonke Travels has been crafting extraordinary journeys for leisure
+          travellers, corporate clients, and groups across Zimbabwe, Zambia, and beyond.
+          Our commitment to excellence has earned us the trust of thousands of travellers.
+        </p>
+
+        <div className="s4__awards">
+          {AWARDS.map((a) => (
+            <span key={a} className="s4__award-badge">{a}</span>
+          ))}
+        </div>
+
+        <Link to="/about" className="btn-outline-gold">
+          Our Story →
+        </Link>
+      </div>
+
+      {/* Below: balanced image + stats */}
+      <div className="s4__stats-col">
+        <div className="s4__img-wrap">
+          <img src={img} alt="Sisonke Travels office and destinations" />
+          <div className="s4__img-overlay" />
+        </div>
+        <div className="s4__stats-grid">
+          {STATS.map((s) => (
+            <div key={s.label} className="s4__stat">
+              <Counter value={s.value} suffix={s.suffix} />
+              <span className="s4__stat-label">{s.label}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  </section>
+);
 
 export default Section4;

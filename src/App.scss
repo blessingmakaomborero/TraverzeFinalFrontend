@@ -1,73 +1,177 @@
+// Sisonke Travels — global SCSS (aligned with index.css a11y tokens)
 
-:root {
-    --green: #444;
-    --dark-green: #1770b0;
-    --blue: #1770b0;
-    --indigo: #6610f2;
-    --purple: #6f42c1;
-    --pink: #e83e8c;
-    --red: #dc3545;
-    --orange: #fd7e14;
-    --yellow: #ffc107;
-    --green: #28a745;
-    --teal: #20c997;
-    --cyan: #17a2b8;
-    --white: #fff;
-    --gray: #6c757d;
-    --gray-dark: #343a40;
-    --primary: #1770b0;
-    --secondary: #6c757d;
-    --success: #28a745;
-    --info: #17a2b8;
-    --warning: #ffc107;
-    --danger: #dc3545;
-    --light: #f8f9fa;
-    --dark: #343a40;
+$primary:       #0A1A3A;
+$primary-dark:  #061229;
+$primary-light: #102654;
+$secondary:     #0D47A1;
+$accent:        #0A5AA3;
+$accent-bright: #2AA7FF;
+$gold:          #c4a35a;
+$gold-text:     #85641A;
+$white:         #FFFFFF;
+$off-white:     #F8FAFC;
+$light:         #F1F5F9;
+$border:        #E2E8F0;
+$gray:          #5B6B75;
+$dark-gray:     #475569;
+$text:          #1E293B;
+$success:       #16A34A;
+$warning:       #B45309;
+$danger:        #DC2626;
+
+$font-main:    'Inter', system-ui, sans-serif;
+$font-display: 'Inter', system-ui, sans-serif;
+
+$transition:   all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+$radius-sm:    8px;
+$radius-md:    12px;
+$radius-lg:    18px;
+$btn-min:      48px;
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: $font-main;
+  font-size: 17px;
+  font-weight: 400;
+  color: $text;
+  background: $primary-dark;
+  -webkit-font-smoothing: antialiased;
+  line-height: 1.65;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: $font-display;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.btn-gold {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: $btn-min;
+  padding: 12px 28px;
+  border-radius: $radius-md;
+  background: linear-gradient(90deg, $secondary, $accent);
+  color: $white;
+  font-family: $font-main;
+  font-weight: 600;
+  font-size: 0.95rem;
+  letter-spacing: 0.04em;
+  border: none;
+  cursor: pointer;
+  transition: $transition;
+  box-shadow: 0 10px 25px rgba(13, 71, 161, 0.25);
+  text-decoration: none;
+
+  &:hover {
+    background: $secondary;
+    transform: translateY(-2px);
+    box-shadow: 0 14px 30px rgba(13, 71, 161, 0.35);
+    color: $white;
   }
-  
-  html {
-    scroll-behavior: smooth;
+
+  &:focus-visible {
+    outline: 3px solid $accent-bright;
+    outline-offset: 3px;
   }
-  
-  body {
-    
-    margin: 1rem 2rem;
-    font-family: "-apple-system", "BlinkMacSystemFont", "Segoe UI", "Roboto", "Oxygen",
-      "Ubuntu", "Cantarell", "Fira Sans", "Droid Sans", "Helvetica Neue",
-      sans-serif;
-  
-    
-      @media screen and (min-width: 1500px) {
-          margin: 0 auto;
-       
-      }
-      @media screen and (max-width: 1024px) {
-      //  padding: 0 1.5rem;
-      overflow-y:auto
-    }
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+    transform: none;
   }
-  
-  main {
-    padding: 0 0.2rem;
-  
-    @media screen and (max-width: 768px) {
-        padding: 0 0.1em;
-        overflow-y:auto
-    }
-    @media screen and (max-width: 425px) {
-        padding: 0 0.1rem;
-        overflow-y:auto
-    }
+}
+
+.heading-display {
+  font-family: $font-display;
+  font-weight: 800;
+  color: $primary;
+  line-height: 1.15;
+}
+
+.heading-section {
+  font-family: $font-display;
+  font-size: clamp(1.6rem, 3vw, 2.4rem);
+  font-weight: 800;
+  color: $primary;
+  margin-bottom: 10px;
+
+  span { color: $accent; }
+}
+
+.card {
+  background: $white;
+  border-radius: $radius-lg;
+  border: 1px solid $border;
+  box-shadow: 0 4px 20px rgba(10, 26, 58, 0.08);
+  transition: $transition;
+  overflow: hidden;
+
+  &:hover {
+    transform: translateY(-8px);
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.12);
+    border-color: rgba(10, 90, 163, 0.25);
   }
-  
-  img {
-    user-select: none;
+}
+
+.section-pad    { padding: 80px 0; }
+.section-pad-sm { padding: 56px 0; }
+.section-pad-lg { padding: 100px 0; }
+
+@media (max-width: 768px) {
+  .section-pad    { padding: 56px 0; }
+  .section-pad-lg { padding: 72px 0; }
+}
+
+.glass {
+  background: rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: $radius-lg;
+}
+
+.glass-dark {
+  background: rgba(6, 18, 41, 0.75);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(42, 167, 255, 0.15);
+  border-radius: $radius-lg;
+}
+
+.icon-circle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: rgba(13, 71, 161, 0.1);
+  color: $secondary;
+  transition: $transition;
+
+  &:hover {
+    background: rgba(10, 90, 163, 0.15);
+    color: $accent;
   }
-  
-  input,
-  select {
-    font-family: "-apple-system", "BlinkMacSystemFont", "Segoe UI", "Roboto", "Oxygen",
-    "Ubuntu", "Cantarell", "Fira Sans", "Droid Sans", "Helvetica Neue",
-    sans-serif;
-  }
-  
+}
+
+.text-success  { color: $success; }
+.text-warning  { color: $warning; }
+.text-danger   { color: $danger; }
+.text-accent   { color: $accent; }
+.text-muted    { color: $gray; }
+
+@keyframes pulse-accent {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(13, 71, 161, 0.4); }
+  50%       { box-shadow: 0 0 0 10px rgba(13, 71, 161, 0); }
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50%       { transform: translateY(-8px); }
+}
+
+.animate-float  { animation: float 3s ease-in-out infinite; }
+.animate-pulse-accent { animation: pulse-accent 2s ease-in-out infinite; }

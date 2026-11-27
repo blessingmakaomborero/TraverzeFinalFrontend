@@ -3,6 +3,7 @@ import { Grid, Paper, Typography } from "@material-ui/core";
 import { useForm, Form } from '../useForm';
 import Controls from '../controls/Controls'
 import { useParams } from "react-router-dom";
+import { BACKEND_URL } from '../../../customHooks/helper';
 
 const initialFValues = {
   name: "",
@@ -57,18 +58,17 @@ const Contactus = () => {
 
 
   const Submit = async (fields,) => {
-      let url = `http://localhost:1337/api/general-enquiry/general-enquiry`
+      let url = `${BACKEND_URL}/api/general-enquiry/general-enquiry`
       const rawResponse = await fetch(url, {
           method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-              FirstName: fields.firstName,
+              FirstName: fields.firstName || fields.FirstName,
               LastName: fields.surname,
               Email: fields.email,
               PhoneNumber: fields.phone_number,
               Message: fields.message,
               NameOfOrganisation: fields.NameOfOrganisation,
-
-              ...Form
           })
       });
       const content = await rawResponse.json();

@@ -1,12 +1,4 @@
-import React from 'react'
+import React from 'react';
+import FAQSection from './FAQSection';
 
-import FAQSection from './FAQSection'
-
-
-export const FAQ = () => {
-    return (
-      
-              <FAQSection />
-        
-    )
-}
+export const FAQ = () => <FAQSection />;

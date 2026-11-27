@@ -10,13 +10,19 @@ import Travel_updates from "./components/Pages/Travel-Updates/Travel_updates";
 import Holiday_Packages from "./components/Pages/Holiday_Packages/Holiday_packages";
 import Hotel from "./components/Pages/Holiday_Packages/hotel/Hotel";
 import { navlinks } from "./data/travigodata";
-import BlogSingle from "./components/Pages/Travel-Updates/Blog/blog-single-page/BlogSingle"
+import BlogSingle from "./components/Pages/Travel-Updates/Blog/blog-single-page/BlogSingle";
 import SingleService from "./components/services/Singleservice";
 import Contact from "./components/Pages/contact/Contact";
-import SupportEngine from "./components/Pages/Home/support_chat/SupportEngine";
+import TravelChat from "./components/Pages/Home/support_chat/TravelChat/TravelChat";
+import SupportAdmin from "./components/Pages/Home/support_chat/SupportAdmin";
 import SinglePage from "./components/Pages/Travel-Updates/Blog/singlePage/SinglePage";
+import Account from "./components/Pages/Account/Account";
+import Dashboard from "./components/Pages/Dashboard/Dashboard";
+import BookingConfirmed from "./components/Pages/Booking/BookingConfirmed";
+import AgentDesk from "./components/Pages/Agent/AgentDesk";
+import MyTrips from "./components/Pages/Trips/MyTrips";
+import { AuthProvider } from "./context/AuthContext";
 
- 
 const client = new ApolloClient({
   uri: `${BACKEND_URL}/graphql`,
   cache: new InMemoryCache(),
@@ -25,7 +31,7 @@ const client = new ApolloClient({
 function App() {
   return (
     <ApolloProvider client={client}>
-      <>
+      <AuthProvider>
         <Routes>
           <Route
             path="*"
@@ -38,22 +44,28 @@ function App() {
               </main>
             }
           />
-          <Route path="/" element={<Home />} />
-          <Route path="flights" element={<Flights_booking />} />
-          <Route path="Holiday_Packages" element={<Holiday_Packages />} />
-          <Route path="Travel_updates" element={<Travel_updates />} />
-          <Route path="about" element={<About />} />
-          <Route path="enquiry" element={<Contact/>} />
-          <Route path='/singlepage/:id' element={<SinglePage />} />
-        <Route path="/hotels/:id" element={<Hotel/>}/>
-       
-          <Route path='/blogsingle/:id' element={<BlogSingle />} />
-          <Route path='/servicesingle/:id' element={<SingleService />} />
-          
-          
+          <Route path="/"                  element={<Home />} />
+          <Route path="flights"            element={<Flights_booking />} />
+          <Route path="Holiday_Packages"   element={<Holiday_Packages />} />
+          <Route path="Travel_updates"     element={<Travel_updates />} />
+          <Route path="about"              element={<About />} />
+          <Route path="About"              element={<About />} />
+          <Route path="enquiry"            element={<Contact />} />
+          <Route path="/hotels/:slug"        element={<Hotel />} />
+          <Route path="/singlepage/:slug"    element={<SinglePage />} />
+          <Route path="/blogsingle/:slug"    element={<BlogSingle />} />
+          <Route path="/servicesingle/:slug" element={<SingleService />} />
+          <Route path="/account"           element={<Account />} />
+          <Route path="/dashboard"         element={<Dashboard />} />
+          <Route path="/trips"             element={<MyTrips />} />
+          <Route path="/booking/confirmed/:ref" element={<BookingConfirmed />} />
+
+          <Route path="/agent"             element={<SupportAdmin />} />
+          <Route path="/agent/desk"        element={<AgentDesk />} />
         </Routes>
-        <SupportEngine />
-      </>
+
+        <TravelChat />
+      </AuthProvider>
     </ApolloProvider>
   );
 }

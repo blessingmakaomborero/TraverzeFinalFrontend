@@ -1,124 +1,139 @@
-import { BsFillDoorOpenFill } from "react-icons/bs";
-import { IoMdAirplane } from "react-icons/io";
-import { IoLocationSharp } from "react-icons/io5";
-import { FaHotel } from "react-icons/fa";
-import building3 from "../../assets/building3.jpg";
-import styles from "./Card.module.scss";
+import React from 'react';
+import { Link } from 'react-router-dom';
+import { IoMdAirplane } from 'react-icons/io';
+import { IoLocationSharp } from 'react-icons/io5';
+import { FaUtensils, FaUsers } from 'react-icons/fa';
+import { BsClockFill } from 'react-icons/bs';
+import fallbackImg from '../../assets/building3.jpg';
+import styles from './Card.module.scss';
 
-import { Link } from "react-router-dom";
+const Card = ({ info = {}, showInfo = { cost: true }, secondClass }) => {
+  const {
+    id,
+    slug,
+    title        = 'Holiday Package',
+    imageSource  = fallbackImg,
+    City         = 'Africa',
+    Category     = '',
+    meals        = '',
+    flights      = '',
+    duration     = '',
+    cost         = 0,
+    PeopleSharing = '',
+  } = info;
+  const pathKey = slug || id;
 
-const Card = ({ info, showInfo, secondClass }) => {
-  const convertcost = (cost) => {
-    if (cost >= 1000 && cost < 999999) return `${cost / 1000}k `;
-    if (cost >= 1000000) return `${cost / 1000000}m `;
-    return cost;
+  /* guard against "undefinedundefined" strings from broken template literals */
+  const safeSrc =
+    imageSource &&
+    !imageSource.includes('undefined') &&
+    imageSource !== 'null'
+      ? imageSource
+      : fallbackImg;
+
+  const formatCost = (c) => {
+    const n = Number(c);
+    if (!n || n <= 0) return null;
+    if (n >= 1_000_000) return `$${(n / 1_000_000).toFixed(1)}M`;
+    if (n >= 1_000)     return `$${(n / 1_000).toFixed(0)}k`;
+    return `$${n.toLocaleString()}`;
   };
 
-  function convertRent(rent) {
-    if (rent >= 1000) return `${rent / 1000}k`;
-    return rent;
-  }
+  const formattedCost = formatCost(cost);
 
   return (
-    <Link to={`/hotels/${info.id}`}>
-    <div className="destinations">
-    <div className={`${styles.card_container} ${secondClass}`}>
+    <Link
+      to={pathKey ? `/hotels/${pathKey}` : '#'}
+      className={`${styles.card_container} ${secondClass || ''}`}
+      style={{ textDecoration: 'none' }}
+      aria-label={`View ${title} package`}
+    >
+      {/* ── IMAGE ── */}
       <div className={styles.image_container}>
+        <img
+          src={safeSrc}
+          alt={title}
+          loading="lazy"
+          onError={e => { e.currentTarget.src = fallbackImg; }}
+        />
+
+        {/* title overlay at bottom of image */}
         <div className={styles.image_buy_btn}>
-          <Link to={`/hotels/${info.id}`}>{`${info.title}`}</Link>
+          <span>{title}</span>
         </div>
-        <img src={info.imageSource} alt="building" />
+
+        {/* category badge top-right */}
+        {Category && (
+          <span style={{
+            position: 'absolute', top: '12px', right: '12px', zIndex: 2,
+            background: 'rgba(201,168,76,0.92)', color: '#0A1628',
+            fontFamily: 'Lato, sans-serif', fontSize: '0.62rem',
+            fontWeight: 700, letterSpacing: '0.09em', textTransform: 'uppercase',
+            padding: '3px 9px', borderRadius: '4px',
+            backdropFilter: 'blur(4px)',
+          }}>
+            {Category}
+          </span>
+        )}
       </div>
 
-      <h3>{info.PeopleSharing}</h3>
-      <h4>
-        <p className={styles.neighbourhood}>{`${info.City},`}</p>
-        <p className={styles.street}>{` ${info.Category}`}</p>
-      </h4>
-      <div className={styles.info}>
-        <div className={styles.row_1}>
-          <div className={styles.rooms}>
-          <BsFillDoorOpenFill />
-            <span>{`${info.meals}`}</span>
-          </div>
+      {/* ── BODY ── */}
+      <div className={styles.card_body}>
 
-          <div className={styles.bedrooms}>
-          <IoMdAirplane />
-            <span>{`${info.flights}`}</span>
+        {/* location */}
+        <div className={styles.location_row}>
+          <IoLocationSharp style={{ color: '#C9A84C', fontSize: '0.85rem', flexShrink: 0 }} />
+          <span>{City}</span>
+        </div>
+
+        {/* title */}
+        <h3>{title}</h3>
+
+        {/* group size */}
+        {PeopleSharing && PeopleSharing !== 'undefined' && (
+          <p className={styles.people}>
+            <FaUsers style={{ color: '#C9A84C', marginRight: 5, fontSize: '0.8rem' }} />
+            {PeopleSharing}
+          </p>
+        )}
+
+        {/* chips */}
+        <div className={styles.info}>
+          {duration && duration !== 'undefined' && (
+            <span className={styles.chip}>
+              <BsClockFill />{duration}
+            </span>
+          )}
+          {meals && meals !== 'undefined' && (
+            <span className={styles.chip}>
+              <FaUtensils />{meals}
+            </span>
+          )}
+          {flights && flights !== 'undefined' && (
+            <span className={styles.chip}>
+              <IoMdAirplane />
+              {flights.length > 28 ? `${flights.substring(0, 28)}…` : flights}
+            </span>
+          )}
+        </div>
+
+        {/* footer: price + CTA */}
+        <div className={styles.card_buy}>
+          {showInfo.cost && formattedCost ? (
+            <div className={styles.price_block}>
+              <span className={styles.price_label}>from</span>
+              <h2>{formattedCost}</h2>
+            </div>
+          ) : <span />}
+
+          <div className={styles.card_btn}>
+            <span>View →</span>
           </div>
         </div>
 
-        <div className={styles.row_2}>
-          <div className={styles.bathrooms}>
-            <FaHotel />
-            <span>{`${info.duration}`}</span>
-          </div>
-
-          <div className={styles.shortAndress}>
-            <IoLocationSharp />
-            <span>{`${info.City}`}</span>
-          </div>
-        </div>
       </div>
-      
-      <div className={styles.card_buy}>
-        <div className={styles.costs}>
-          <h2
-            style={showInfo.cost ? {} : { display: "none" }}
-          >{`$${convertcost(info.cost)}`}</h2>
-          <h2 style={showInfo.rent ? {} : { display: "none" }}>{`${convertRent(
-            info.rent
-          )} $ / m`}</h2>
-        </div>
-        <div className={styles.card_btn}>
-        <Link to={`/hotels/${info.id}`}>See More</Link>
-        </div>
-      </div>
-    </div>
-    </div>
     </Link>
   );
-};
-
-Card.defaultProps = {
-  info: {
-    id: undefined,
-    imageSource: building3,
-    title: "platnum",
-    Category: "Buy",
-    city: "City",
-    neighbourhood: "Neighbourhood",
-    PeopleSharing: '2 people sharing',
-    street: "Street",
-    rooms: 9,
-    bedrooms: 7,
-    bathrooms: 2,
-    shortAndress: "DA",
-    cost: 80000,
-    rent: 0,
-    duration: "Approx 3 night 2 day trip",
-  },
-  showInfo: {
-    cost: true,
-    rent: false,
-  },
-  secondClass: {
-    id: undefined,
-    imageSource: building3,
-    title: "platnum",
-    Category: "Buy",
-    city: "City",
-    PeopleSharing: '2 people',
-    neighbourhood: "Neighbourhood",
-    street: "Street",
-    rooms: 9,
-    bedrooms: 7,
-    bathrooms: 2,
-    shortAndress: "DA",
-    cost: 80000,
-    rent: 0,
-    duration: "Approx 3 night 2 day trip",
-  },
 };
 
 export default Card;

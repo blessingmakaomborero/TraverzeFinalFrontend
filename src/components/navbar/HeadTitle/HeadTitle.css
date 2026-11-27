@@ -1,48 +1,65 @@
-.image-heading {
- 
- 
-  top: 0;
- 
-
-  color: #fff;
-  height: 25vh;
-
-
-}
-.image-heading .container {
+/* ════════════════════════════════════════
+   SISONKE TRAVELS — PAGE BANNER
+   ════════════════════════════════════════ */
+.page-banner {
+  position: relative;
+  height: 36vh;
+  min-height: 240px;
+  background: linear-gradient(135deg, #061229 0%, #0A1A3A 45%, #102654 100%);
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  text-align: center;
+  justify-content: center;
+  overflow: hidden;
+  padding-top: 82px;
 }
-.image-heading::after {
-  content: "";
-  position: absolute;
-  background-image: url("../../../assets/building2.jpg");
-  top: 0;
-  left: 0;
-  background-size: cover;
-  background-position: center;
-  height: 35%;
-  width: 100%;
 
+/* subtle dot pattern */
+.page-banner::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%232AA7FF' fill-opacity='0.04'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
 }
-.image-heading h1 {
-  font-size: 40px;
-  text-transform: capitalize;
+
+/* bottom blue accent line */
+.page-banner__overlay {
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, transparent, #0D47A1 30%, #2AA7FF 50%, #0D47A1 70%, transparent);
+  opacity: 0.8;
 }
-.image-heading button {
-  background: black;
-  color: white;
-  font-weight: 400;
-  padding: 15px 30px;
-  word-spacing: 5px;
+
+.page-banner__content {
+  position: relative;
+  z-index: 1;
+  text-align: center;
+  padding: 0 1.5rem;
 }
-.image-heading a {
-  color: #17689e;
-  cursor: pointer;
+
+.page-banner__label {
+  display: block;
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #0A5AA3;
+  margin-bottom: 0.75rem;
 }
-.image-heading span {
-  text-transform: capitalize;
-  word-spacing: 30px;
+
+.page-banner__title {
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: clamp(1.8rem, 4vw, 2.8rem);
+  color: #FFFFFF;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.page-banner__divider {
+  width: 50px;
+  height: 2px;
+  background: linear-gradient(90deg, #0D47A1, #2AA7FF);
+  margin: 1.2rem auto 0;
+  border-radius: 2px;
 }

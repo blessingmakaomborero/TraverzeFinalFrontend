@@ -1,0 +1,190 @@
+/* ═══════════════════════════════════════════════
+   SISONKE TRAVELS — CUSTOMER DASHBOARD
+   ═══════════════════════════════════════════════ */
+:root{
+  --db-navy:#0A1A3A;--db-dark:#061229;--db-mid:#102654;
+  --db-blue:#0D47A1;--db-accent:#2AA7FF;
+  --db-white:#FFFFFF;--db-off:#F8FAFC;--db-light:#F1F5F9;
+  --db-border:#E2E8F0;--db-muted:#64748B;--db-text:#1E293B;
+  --db-shadow:0 4px 20px rgba(10,26,58,.08);
+  --db-radius:14px;--db-tr:all .28s cubic-bezier(.4,0,.2,1);
+}
+.db-page{background:var(--db-off);min-height:100vh;}
+/* ── HERO ── */
+.db-hero{background:linear-gradient(135deg,#061229 0%,#0A1A3A 45%,#102654 100%);
+  padding:80px 48px 40px;}
+.db-hero__inner{max-width:1200px;margin:0 auto;}
+.db-hero__greeting{font-family: 'Inter', system-ui, sans-serif;font-size:.76rem;font-weight:600;
+  letter-spacing:.14em;text-transform:uppercase;color:var(--db-accent);margin-bottom:5px;}
+.db-hero__name{font-family: 'Inter', system-ui, sans-serif;font-size:clamp(1.8rem,4vw,2.8rem);
+  font-weight:700;color:var(--db-white);margin-bottom:4px;}
+.db-hero__email{font-family: 'Inter', system-ui, sans-serif;font-size:.88rem;color:rgba(255,255,255,.50);}
+/* ── STATS ── */
+.db-stats{max-width:1200px;margin:-24px auto 0;padding:0 48px;
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;}
+.db-stat-card{background:var(--db-white);border-radius:var(--db-radius);
+  box-shadow:var(--db-shadow);padding:18px 20px;border:1px solid var(--db-border);
+  display:flex;align-items:center;gap:14px;transition:var(--db-tr);}
+.db-stat-card:hover{transform:translateY(-3px);box-shadow:0 8px 28px rgba(10,26,58,.12);}
+.db-stat-card__icon{width:42px;height:42px;border-radius:10px;flex-shrink:0;
+  background:rgba(13,71,161,.08);display:flex;align-items:center;justify-content:center;
+  font-size:1.1rem;color:var(--db-blue);}
+.db-stat-card__num{font-family: 'Inter', system-ui, sans-serif;font-size:1.5rem;font-weight:700;
+  color:var(--db-navy);line-height:1;}
+.db-stat-card__label{font-family: 'Inter', system-ui, sans-serif;font-size:.68rem;
+  color:var(--db-muted);text-transform:uppercase;letter-spacing:.06em;margin-top:2px;}
+/* ── BODY ── */
+.db-body{max-width:1200px;margin:0 auto;padding:36px 48px 80px;}
+.db-section-title{font-family: 'Inter', system-ui, sans-serif;font-size:1.15rem;font-weight:700;
+  color:var(--db-navy);margin-bottom:18px;display:flex;align-items:center;gap:9px;}
+.db-section-title svg{color:var(--db-blue);}
+/* ── BOOKING CARD ── */
+.db-booking-list{display:flex;flex-direction:column;gap:16px;}
+.db-booking-card{background:var(--db-white);border-radius:var(--db-radius);
+  box-shadow:var(--db-shadow);border:1px solid var(--db-border);overflow:hidden;transition:var(--db-tr);}
+.db-booking-card:hover{box-shadow:0 8px 32px rgba(10,26,58,.12);transform:translateY(-2px);}
+.db-booking-card__header{padding:16px 20px;display:flex;align-items:center;
+  justify-content:space-between;gap:12px;flex-wrap:wrap;
+  border-bottom:1px solid var(--db-border);cursor:pointer;user-select:none;}
+.db-booking-card__title-group{flex:1;min-width:0;}
+.db-booking-card__title{font-family: 'Inter', system-ui, sans-serif;font-size:1rem;font-weight:600;
+  color:var(--db-navy);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.db-booking-card__ref{font-family: 'Inter', system-ui, sans-serif;font-size:.70rem;color:var(--db-muted);margin-top:2px;}
+.db-booking-card__meta{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+/* ── STATUS BADGES ── */
+.db-status{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;
+  border-radius:20px;font-family: 'Inter', system-ui, sans-serif;
+  font-size:.68rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;}
+.db-status--pending       {background:rgba(148,163,184,.12);color:#64748B;}
+.db-status--confirmed     {background:rgba(13,71,161,.10); color:#0D47A1;}
+.db-status--partially_paid{background:rgba(245,158,11,.12);color:#B45309;}
+.db-status--fully_paid    {background:rgba(22,163,74,.12); color:#16A34A;}
+.db-status--checked_in    {background:rgba(201,168,76,.18); color:#0A1628;}
+.db-status--cancelled     {background:rgba(220,38,38,.10); color:#DC2626;}
+.db-status--completed     {background:rgba(22,163,74,.12); color:#16A34A;}
+.db-status__dot{width:6px;height:6px;border-radius:50%;background:currentColor;}
+/* ── BOOKING EXPAND ── */
+.db-booking-card__body{padding:20px;}
+.db-booking-details{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));
+  gap:14px;margin-bottom:18px;}
+.db-detail-item{display:flex;flex-direction:column;gap:3px;}
+.db-detail-item__label{font-family: 'Inter', system-ui, sans-serif;font-size:.65rem;font-weight:600;
+  color:var(--db-muted);text-transform:uppercase;letter-spacing:.07em;}
+.db-detail-item__value{font-family: 'Inter', system-ui, sans-serif;font-size:.87rem;font-weight:600;color:var(--db-navy);}
+/* ── PROGRESS BAR ── */
+.db-progress-wrap{margin-bottom:18px;}
+.db-progress-label{display:flex;justify-content:space-between;
+  font-family: 'Inter', system-ui, sans-serif;font-size:.76rem;color:var(--db-muted);margin-bottom:6px;}
+.db-progress-label strong{color:var(--db-navy);}
+.db-progress-bar{height:8px;background:var(--db-light);border-radius:99px;overflow:hidden;}
+.db-progress-bar__fill{height:100%;border-radius:99px;
+  background:linear-gradient(90deg,#0D47A1,#2AA7FF);transition:width .6s ease;}
+/* ── PAYMENT TABLE ── */
+.db-payments-title{font-family: 'Inter', system-ui, sans-serif;font-size:.76rem;font-weight:700;
+  color:var(--db-navy);text-transform:uppercase;letter-spacing:.08em;margin-bottom:9px;}
+.db-payments-table{width:100%;border-collapse:collapse;font-family: 'Inter', system-ui, sans-serif;font-size:.82rem;}
+.db-payments-table th{text-align:left;font-size:.66rem;font-weight:700;color:var(--db-muted);
+  text-transform:uppercase;letter-spacing:.06em;padding:6px 10px;border-bottom:1px solid var(--db-border);}
+.db-payments-table td{padding:9px 10px;border-bottom:1px solid rgba(10,26,58,.04);color:var(--db-navy);}
+.db-payments-table tr:last-child td{border-bottom:none;}
+.db-pay-status--pending  {color:#B45309;font-weight:700;}
+.db-pay-status--confirmed{color:#16A34A;font-weight:700;}
+.db-pay-status--rejected {color:#DC2626;font-weight:700;}
+.db-no-payments{text-align:center;padding:14px;font-family: 'Inter', system-ui, sans-serif;
+  color:var(--db-muted);font-size:.80rem;font-style:italic;}
+/* ── PAY FORM ── */
+.db-pay-form{background:var(--db-off);border-radius:12px;border:1px solid var(--db-border);
+  padding:16px 18px;margin-top:16px;}
+.db-pay-form__title{font-family: 'Inter', system-ui, sans-serif;font-size:.78rem;font-weight:700;
+  color:var(--db-navy);text-transform:uppercase;letter-spacing:.08em;margin-bottom:12px;}
+.db-pay-form__grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.db-pay-form label{font-family: 'Inter', system-ui, sans-serif;font-size:.68rem;font-weight:600;
+  color:var(--db-navy);letter-spacing:.06em;text-transform:uppercase;display:block;margin-bottom:4px;}
+.db-pay-form input,.db-pay-form select,.db-pay-form textarea{
+  width:100%;border:1.5px solid var(--db-border);border-radius:8px;
+  padding:9px 11px;font-family: 'Inter', system-ui, sans-serif;font-size:.85rem;
+  color:var(--db-text);background:var(--db-white);outline:none;transition:var(--db-tr);}
+.db-pay-form input:focus,.db-pay-form select:focus,.db-pay-form textarea:focus{
+  border-color: #0A5AA3;box-shadow:0 0 0 3px rgba(42,167,255,.14);}
+.db-pay-form textarea{resize:vertical;min-height:60px;grid-column:1/-1;}
+.db-pay-form__actions{display:flex;gap:9px;margin-top:10px;}
+.db-btn-pay{display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  background:linear-gradient(90deg,#0D47A1,#2AA7FF);color:#FFFFFF;
+  font-family: 'Inter', system-ui, sans-serif;font-weight:600;font-size:.9rem;
+  min-height:48px;min-width:44px;padding:12px 22px;border-radius:10px;border:none;cursor:pointer;transition:var(--db-tr);}
+.db-btn-pay:hover{background:#2AA7FF;transform:translateY(-1px);}
+.db-btn-pay:disabled{opacity:.55;cursor:not-allowed;transform:none;}
+.db-btn-cancel{background:transparent;border:1.5px solid var(--db-border);
+  color:var(--db-muted);font-family: 'Inter', system-ui, sans-serif;font-weight:600;font-size:.84rem;
+  padding:9px 16px;border-radius:50px;cursor:pointer;transition:var(--db-tr);}
+.db-btn-cancel:hover{border-color:var(--db-navy);color:var(--db-navy);}
+/* ── ALERTS ── */
+.db-alert{display:flex;align-items:center;gap:8px;padding:9px 13px;border-radius:9px;
+  font-family: 'Inter', system-ui, sans-serif;font-size:.80rem;margin-top:9px;}
+.db-alert--success{background:rgba(22,163,74,.09);border:1px solid rgba(22,163,74,.24);color:#16A34A;}
+.db-alert--error  {background:rgba(220,38,38,.08);border:1px solid rgba(220,38,38,.24);color:#DC2626;}
+/* ── SECURITY CARD ── */
+.db-security-card{background:var(--db-white);border-radius:var(--db-radius);
+  box-shadow:var(--db-shadow);border:1px solid var(--db-border);padding:22px 24px;margin-top:36px;}
+/* ── EMPTY STATE ── */
+.db-empty{text-align:center;padding:56px 24px;background:var(--db-white);
+  border-radius:var(--db-radius);border:1px solid var(--db-border);}
+.db-empty svg{font-size:2.4rem;color:var(--db-blue);margin-bottom:12px;}
+.db-empty h3{font-family: 'Inter', system-ui, sans-serif;font-size:1.2rem;font-weight:600;
+  color:var(--db-navy);margin-bottom:7px;}
+.db-empty p{font-family: 'Inter', system-ui, sans-serif;color:var(--db-muted);font-size:.87rem;
+  max-width:340px;margin:0 auto 18px;}
+.db-empty a{display:inline-flex;align-items:center;gap:7px;
+  background:linear-gradient(90deg,#0D47A1,#2AA7FF);color:#FFFFFF;
+  font-family: 'Inter', system-ui, sans-serif;font-weight:600;font-size:.84rem;
+  padding:10px 22px;border-radius:50px;text-decoration:none;transition:var(--db-tr);}
+.db-empty a:hover{background:#2AA7FF;}
+/* ── SPINNER ── */
+@keyframes db-spin{to{transform:rotate(360deg);}}.db-spin{animation:db-spin .8s linear infinite;}
+.db-loading{display:flex;align-items:center;gap:10px;padding:28px;color:var(--db-muted);
+  font-family:'Inter',system-ui,sans-serif;font-size:.9rem;}
+
+/* ── DASHBOARD SHELL + SIDE NAV (v2) ── */
+.db-shell{max-width:1200px;margin:28px auto 0;padding:0 48px 0;
+  display:grid;grid-template-columns:220px minmax(0,1fr);gap:28px;align-items:start;}
+.db-nav{display:flex;flex-direction:column;gap:6px;position:sticky;top:88px;
+  background:var(--db-white);border:1px solid var(--db-border);border-radius:var(--db-radius);
+  box-shadow:var(--db-shadow);padding:10px;}
+.db-nav__btn{display:flex;align-items:center;gap:10px;width:100%;text-align:left;
+  min-height:44px;padding:10px 12px;border:0;border-radius:10px;cursor:pointer;
+  background:transparent;color:var(--db-muted);font-family:'Inter',system-ui,sans-serif;
+  font-size:.86rem;font-weight:600;transition:var(--db-tr);}
+.db-nav__btn:hover{background:var(--db-light);color:var(--db-navy);}
+.db-nav__btn.is-active{background:rgba(13,71,161,.10);color:var(--db-blue);}
+.db-nav__btn:focus-visible{outline:3px solid var(--db-accent);outline-offset:2px;}
+.db-nav__badge{margin-left:auto;min-width:22px;height:22px;padding:0 6px;border-radius:999px;
+  background:#DC2626;color:#fff;font-size:.68rem;font-weight:700;
+  display:inline-flex;align-items:center;justify-content:center;}
+.db-shell .db-body{max-width:none;margin:0;padding:0 0 80px;}
+.db-section-title__hint{margin-left:auto;font-size:.72rem;font-weight:500;color:var(--db-muted);
+  letter-spacing:0;text-transform:none;}
+.db-panel{background:var(--db-white);border:1px solid var(--db-border);border-radius:var(--db-radius);
+  box-shadow:var(--db-shadow);padding:12px 14px;overflow-x:auto;}
+.db-muted{color:var(--db-muted);font-size:.84rem;}
+.db-enq-list{display:flex;flex-direction:column;gap:12px;}
+.db-enq-card{background:var(--db-white);border:1px solid var(--db-border);border-radius:12px;
+  box-shadow:var(--db-shadow);padding:14px 16px;}
+.db-enq-card header{display:flex;align-items:center;justify-content:space-between;gap:10px;
+  margin-bottom:6px;font-family:'Inter',system-ui,sans-serif;}
+.db-enq-card p{margin:4px 0;font-family:'Inter',system-ui,sans-serif;font-size:.9rem;color:var(--db-text);}
+.db-enq-quote{color:var(--db-blue)!important;font-weight:600;}
+.db-profile-card,.db-docs-card,.db-notif-list{background:var(--db-white);border:1px solid var(--db-border);
+  border-radius:var(--db-radius);box-shadow:var(--db-shadow);padding:18px 20px;}
+.db-notif-item{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--db-border);
+  font-family:'Inter',system-ui,sans-serif;font-size:.88rem;}
+.db-notif-item:last-child{border-bottom:0;}
+
+/* ── RESPONSIVE ── */
+@media(max-width:900px){
+  .db-shell{grid-template-columns:1fr;padding:0 20px;gap:16px;}
+  .db-nav{position:static;flex-direction:row;flex-wrap:wrap;overflow-x:auto;}
+  .db-nav__btn{width:auto;flex:0 0 auto;}
+}
+@media(max-width:768px){.db-hero{padding:68px 20px 28px;}.db-stats{padding:0 20px;}
+  .db-body{padding:28px 20px 56px;}.db-pay-form__grid{grid-template-columns:1fr;}
+  .db-booking-details{grid-template-columns:1fr 1fr;}}

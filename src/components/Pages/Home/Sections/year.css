@@ -1,13 +1,30 @@
+/* ════════════════════════════════════════
+   SISONKE TRAVELS — COPYRIGHT FOOTER BAR
+   ════════════════════════════════════════ */
 .row {
-    position: center;
-    bottom: 0;
-    width: 100%;
-  }
-  .containser{
-    color: var(--gray);
-                font-weight: 600;
-                font-size: 1rem;
-                    transition: color ease-in-out 200ms;
-                
-  }
-  
+  width: 100%;
+  background: #030d1e;
+  border-top: 1px solid rgba(42, 167, 255, 0.08);
+  padding: 14px 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.containser {
+  font-family: 'Inter', system-ui, sans-serif;
+  color: rgba(255, 255, 255, 0.32);
+  font-weight: 400;
+  font-size: 0.78rem;
+  letter-spacing: 0.03em;
+  text-align: center;
+  transition: color 200ms ease;
+}
+
+.containser:hover {
+  color: rgba(255, 255, 255, 0.55);
+}
+
+@media (max-width: 640px) {
+  .row { padding: 12px 20px; }
+}

@@ -1,0 +1,303 @@
+/* Sisonke Travels flight enquiry — Inter, WCAG AA, 48px CTAs, dd/mm/yyyy dates */
+
+.fe-form {
+  --fe-ink: #0A1628;
+  --fe-muted: #5B6B75;
+  --fe-navy: #0D47A1;
+  --fe-link: #0A5AA3;
+  --fe-focus: #2AA7FF;
+  --fe-border: rgba(10, 22, 40, 0.16);
+  --fe-err: #B91C1C;
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: 17px;
+  line-height: 1.5;
+  background: #fff;
+  border: 1px solid var(--fe-border);
+  border-radius: 14px;
+  padding: 1.35rem 1.4rem 1.5rem;
+  color: var(--fe-ink);
+  box-shadow: 0 10px 28px rgba(10, 22, 40, 0.07);
+}
+
+.fe-form--compact {
+  padding: 1.1rem 1.15rem;
+}
+
+.fe-form__head {
+  margin-bottom: 1.1rem;
+}
+
+.fe-form__eyebrow {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--fe-link);
+  margin-bottom: 0.35rem;
+}
+
+.fe-form h3 {
+  margin: 0 0 0.45rem;
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: 1.4rem;
+  font-weight: 800;
+  color: var(--fe-ink);
+  letter-spacing: -0.02em;
+}
+
+.fe-form__notice {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.55;
+  color: var(--fe-muted);
+  background: rgba(13, 71, 161, 0.06);
+  border-left: 3px solid var(--fe-navy);
+  padding: 0.7rem 0.9rem;
+  border-radius: 0 8px 8px 0;
+}
+
+.fe-form__fieldset {
+  border: 0;
+  margin: 0 0 1.15rem;
+  padding: 0;
+}
+
+.fe-form__fieldset legend {
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--fe-navy);
+  margin-bottom: 0.6rem;
+}
+
+.fe-form__contact {
+  padding: 1rem 1rem 1.05rem;
+  border-radius: 12px;
+  background: rgba(13, 71, 161, 0.04);
+  border: 1px solid rgba(13, 71, 161, 0.18);
+}
+
+.fe-form__contact-lead {
+  margin: 0 0 0.75rem;
+  font-size: 0.92rem;
+  color: var(--fe-muted);
+  line-height: 1.45;
+}
+
+/* Segmented journey toggle — equal pills, no native radio chrome */
+.fe-form__seg {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  margin-bottom: 0.95rem;
+  padding: 4px;
+  border-radius: 12px;
+  background: rgba(13, 71, 161, 0.06);
+  border: 1px solid rgba(13, 71, 161, 0.14);
+}
+
+.fe-form__seg-item {
+  position: relative;
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center;
+  justify-content: center;
+  gap: 0 !important;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+  border-radius: 9px;
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: 0.9rem !important;
+  font-weight: 700 !important;
+  color: var(--fe-muted) !important;
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+  user-select: none;
+}
+
+.fe-form__seg-item input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+  z-index: 2;
+}
+
+.fe-form__seg-label {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  width: 100%;
+  padding: 0 0.5rem;
+  text-align: center;
+  line-height: 1.2;
+  pointer-events: none;
+}
+
+.fe-form__seg-item.is-active {
+  background: var(--fe-navy);
+  color: #fff !important;
+  box-shadow: 0 2px 8px rgba(13, 71, 161, 0.28);
+}
+
+.fe-form__seg-item:not(.is-active):hover {
+  color: var(--fe-ink) !important;
+  background: rgba(255, 255, 255, 0.72);
+}
+
+.fe-form__seg-item:focus-within {
+  outline: 3px solid var(--fe-focus);
+  outline-offset: 2px;
+  z-index: 3;
+}
+
+@media (max-width: 420px) {
+  .fe-form__seg {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+}
+
+.fe-form__grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.85rem;
+}
+
+.fe-form__grid--3 {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.fe-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--fe-muted);
+}
+
+.fe-form__hint {
+  font-weight: 600;
+  color: var(--fe-link);
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+/* Prefer @tailwindcss/forms form-* + .trv-control; light layout tweaks only */
+.fe-form .form-input,
+.fe-form .form-select,
+.fe-form .form-textarea {
+  font-weight: 500;
+}
+
+.fe-form textarea.form-textarea {
+  resize: vertical;
+}
+
+.fe-form__field-err {
+  color: var(--fe-err);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.fe-form__terms {
+  flex-direction: row !important;
+  align-items: flex-start;
+  gap: 0.65rem !important;
+  font-size: 0.95rem !important;
+  font-weight: 500 !important;
+  color: var(--fe-ink) !important;
+  margin: 0.65rem 0 0.9rem;
+  cursor: pointer;
+}
+
+.fe-form__check {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.fe-form__terms input[type="checkbox"] {
+  width: 22px;
+  height: 22px;
+  min-height: 22px;
+  accent-color: var(--fe-navy);
+  cursor: pointer;
+}
+
+/* Beat Tailwind preflight (button { background-color:transparent; color:transparent }) */
+html body button.fe-form__btn,
+.fe-form__btn {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  border: 0 !important;
+  background: linear-gradient(90deg, #0D47A1, #0A5AA3) !important;
+  background-color: #0D47A1 !important;
+  background-image: linear-gradient(90deg, #0D47A1, #0A5AA3) !important;
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 1rem;
+  min-height: 48px;
+  min-width: 44px;
+  padding: 0.75rem 1.35rem;
+  border-radius: 10px;
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(13, 71, 161, 0.28);
+}
+
+html body button.fe-form__btn:hover,
+.fe-form__btn:hover {
+  background: #0A3A70 !important;
+  background-image: none !important;
+  background-color: #0A3A70 !important;
+  color: #ffffff !important;
+}
+
+.fe-form__btn:focus-visible {
+  outline: 3px solid var(--fe-focus);
+  outline-offset: 3px;
+}
+
+.fe-form__btn:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.fe-form__error {
+  color: var(--fe-err);
+  font-size: 0.95rem;
+  font-weight: 600;
+  margin: 0 0 0.75rem;
+}
+
+.fe-form--ok .fe-form__ref {
+  font-size: 1.1rem;
+}
+
+.fe-form__ack {
+  font-size: 0.9rem;
+  color: var(--fe-muted);
+}
+
+@media (max-width: 640px) {
+  .fe-form__grid,
+  .fe-form__grid--3 {
+    grid-template-columns: 1fr;
+  }
+}
