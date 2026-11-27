@@ -83,27 +83,7 @@ const Flights_booking = () => {
     </div>
   );
 
-  /* ── error ── */
-  if (error) {
-    console.error('FLIGHTS query error:', error);
-    return (
-      <div className="fp-page">
-        <Navbar navlinks={navlinks} />
-        <div className="fp-error-page">
-          <FaPlaneDeparture style={{ fontSize: '3rem', color: '#C9A84C' }} />
-          <h2>Unable to load flight estimates</h2>
-          <p>Our team is standing by. Please submit an enquiry below and we will respond within the hour.</p>
-          <button className="fp-hero__cta-primary" onClick={handleEnquire}>
-            <MdSupportAgent /> Contact Our Team
-          </button>
-        </div>
-        <div ref={formRef} className="fp-enquiry-section" id="flight-enquiry-anchor">
-          <EnquirySection prefill={enquiryPrefill} />
-        </div>
-        <Footer /><Year />
-      </div>
-    );
-  }
+  if (error) console.error('FLIGHTS query error:', error);
 
   const flights = data?.flights?.data ?? [];
 
@@ -122,7 +102,7 @@ const Flights_booking = () => {
 
       {/* ── FLIGHT CARDS ── */}
       <div ref={cardsRef}>
-        <FlightsSection flights={flights} onEnquire={handleEnquire} />
+        <FlightsSection flights={flights} loadError={Boolean(error)} onEnquire={handleEnquire} />
       </div>
 
       {/* ── ENQUIRY FORM ── */}
@@ -204,7 +184,7 @@ function WhySection() {
   );
 }
 
-function FlightsSection({ flights, onEnquire }) {
+function FlightsSection({ flights, loadError, onEnquire }) {
   return (
     <section className="fp-section">
       <div className="fp-section-title">Weekly <span>Flight Estimates</span></div>
@@ -214,7 +194,18 @@ function FlightsSection({ flights, onEnquire }) {
       </p>
 
       <div className="fp-cards-grid">
-        {flights.length === 0 ? (
+        {loadError ? (
+          <div className="fp-empty-state">
+            <FaPlaneDeparture style={{ fontSize: '2.5rem', color: '#C9A84C', marginBottom: 16 }} />
+            <p className="fp-empty-state__title">Unable to load flight estimates</p>
+            <p style={{ maxWidth: 420, margin: '0 auto 24px' }}>
+              The weekly fares did not load. Send an enquiry and a specialist will quote the route.
+            </p>
+            <button className="fp-hero__cta-primary" onClick={onEnquire}>
+              <MdSupportAgent /> Contact Our Team
+            </button>
+          </div>
+        ) : flights.length === 0 ? (
           <div className="fp-empty-state">
             <FaPlaneDeparture style={{ fontSize: '2.5rem', color: '#C9A84C', marginBottom: 16 }} />
             <p style={{ fontSize: '1.05rem', fontWeight: 600, color: '#0A1628', marginBottom: 8 }}>

@@ -1,5 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { gql, useQuery } from '@apollo/client';
+import { BACKEND_URL } from '../../../../customHooks/helper';
 import './gallery-luxury.css';
 
 // Use available local assets as destination showcase
@@ -12,7 +14,42 @@ import img6 from '../../../../assets/building7.jpg';
 import img7 from '../../../../assets/dest-1.jpg';
 import img8 from '../../../../assets/s.jpg';
 
-const DESTINATIONS = [
+const DESTINATIONS_QUERY = gql`
+  query HomeDestinations {
+    destinations(sort: ["order:asc", "id:asc"], pagination: { pageSize: 24 }) {
+      data {
+        id
+        attributes {
+          label
+          span
+          image {
+            data {
+              attributes { url }
+            }
+          }
+        }
+      }
+    }
+  }
+`;
+
+const photoUrl = (url) => {
+  if (!url) return '';
+  if (url.startsWith('http')) return url;
+  return `${BACKEND_URL}${url}`;
+};
+
+const fromStrapi = (data) => (data?.destinations?.data || [])
+  .map((item) => {
+    const attrs = item.attributes || {};
+    const url = photoUrl(attrs.image?.data?.attributes?.url);
+    if (!url || !attrs.label) return null;
+    const span = ['wide', 'tall', 'normal'].includes(attrs.span) ? attrs.span : 'normal';
+    return { img: url, label: attrs.label, span };
+  })
+  .filter(Boolean);
+
+const FALLBACK = [
   { img: img1, label: 'Victoria Falls, Zimbabwe', span: 'wide' },
   { img: img2, label: 'Cape Town, South Africa', span: 'tall' },
   { img: img3, label: 'Zanzibar, Tanzania', span: 'normal' },
@@ -24,8 +61,12 @@ const DESTINATIONS = [
 ];
 
 const GalleryItem = ({ img, label, span }) => (
-  <div className={`gallery-item gallery-item--${span}`}>
-    <img src={img} alt={label} loading="lazy" />
+  <Link
+    className={`gallery-item gallery-item--${span}`}
+    to={`/Holiday_Packages?destination=${encodeURIComponent(label)}`}
+    aria-label={`Holiday packages for ${label}`}
+  >
+    <img src={img} alt="" loading="lazy" />
     <div className="gallery-item__overlay">
       <span className="gallery-item__label">
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
@@ -34,10 +75,15 @@ const GalleryItem = ({ img, label, span }) => (
         {label}
       </span>
     </div>
-  </div>
+  </Link>
 );
 
-const Gallery = () => (
+const Gallery = () => {
+  const { data } = useQuery(DESTINATIONS_QUERY, { fetchPolicy: 'cache-and-network' });
+  const live = fromStrapi(data);
+  const tiles = live.length ? live : FALLBACK;
+
+  return (
   <section className="gallery-section">
     <div className="container">
       <div className="gallery-section__header">
@@ -49,8 +95,8 @@ const Gallery = () => (
       </div>
 
       <div className="gallery-masonry">
-        {DESTINATIONS.map((d, i) => (
-          <GalleryItem key={i} {...d} />
+        {tiles.map((d, i) => (
+          <GalleryItem key={`${d.label}-${i}`} {...d} />
         ))}
       </div>
 
@@ -61,6 +107,7 @@ const Gallery = () => (
       </div>
     </div>
   </section>
-);
+  );
+};
 
 export default Gallery;

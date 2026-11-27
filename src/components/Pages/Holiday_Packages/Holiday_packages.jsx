@@ -1,4 +1,5 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import Navbar from '../../navbar/Navbar copy';
 import HeadTitle from '../../navbar/HeadTitle/HeadTitle';
 import Footer from '../Home/Sections/Footer';
@@ -34,6 +35,25 @@ const PRICE_MIN = 0;
 const PRICE_MAX = 5000;
 
 /* ── helper ──────────────────────────────────────────────────── */
+/** Match a gallery label to a package city, including "Masai Mara, Kenya" → "Nairobi, Kenya". */
+function pickCity(cities, requested) {
+  const list = cities.filter((city) => city && city !== 'All');
+  const query = (requested || '').trim().toLowerCase();
+  if (!query) return null;
+  const exact = list.find((city) => city.toLowerCase() === query);
+  if (exact) return exact;
+  const place = query.split(',')[0].trim();
+  const byPlace = list.find((city) => {
+    const name = city.toLowerCase();
+    return name.split(',')[0].trim() === place || name.includes(place);
+  });
+  if (byPlace) return byPlace;
+  const country = query.includes(',') ? query.split(',').slice(1).join(',').trim() : '';
+  if (!country) return null;
+  const byCountry = list.filter((city) => city.toLowerCase().includes(country));
+  return byCountry.length === 1 ? byCountry[0] : null;
+}
+
 function pkgCategory(pkg) {
   return pkg.attributes.categories?.data?.[0]?.attributes?.Category ?? '';
 }
@@ -65,6 +85,8 @@ function matchesPrice(cost, q) {
 }
 
 export default function Holiday_Packages() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requested = searchParams.get('destination') || '';
   const { loading, data, error } = useQuery(ALL_PACKAGES);
 
   const [activeTab,   setActiveTab]   = useState('All');
@@ -139,8 +161,33 @@ export default function Holiday_Packages() {
     return list;
   }, [allPackages, activeTab, destination, search, sort, priceMin, priceMax]);
 
+  useEffect(() => {
+    if (!requested || !allPackages.length) return;
+    const match = pickCity(destinations, requested);
+    if (match) {
+      setDestination(match);
+      setSearch('');
+    } else {
+      setDestination('All');
+      setSearch(requested.split(',')[0].trim());
+    }
+    setShowFilters(true);
+    const frame = requestAnimationFrame(() => {
+      document.getElementById('pkg-results')?.scrollIntoView({ block: 'start' });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [requested, allPackages, destinations]);
+
   const hasPriceFilter = priceMin > PRICE_MIN || priceMax < PRICE_MAX;
   const hasActiveFilters = search || destination !== 'All' || sort !== 'default' || hasPriceFilter;
+
+  const chooseDestination = (value) => {
+    setDestination(value);
+    const next = new URLSearchParams(searchParams);
+    if (!value || value === 'All') next.delete('destination');
+    else next.set('destination', value);
+    setSearchParams(next, { replace: true });
+  };
 
   const clearFilters = () => {
     setSearch('');
@@ -148,6 +195,9 @@ export default function Holiday_Packages() {
     setSort('default');
     setPriceMin(PRICE_MIN);
     setPriceMax(PRICE_MAX);
+    const next = new URLSearchParams(searchParams);
+    next.delete('destination');
+    setSearchParams(next, { replace: true });
   };
 
   return (
@@ -219,7 +269,7 @@ export default function Holiday_Packages() {
 
               <div className="pkg-filter-field">
                 <label><FaMapMarkerAlt /> Destination</label>
-                <select value={destination} onChange={e => setDestination(e.target.value)}>
+                <select value={destination} onChange={e => chooseDestination(e.target.value)}>
                   {destinations.map(d => (
                     <option key={d} value={d}>{d}</option>
                   ))}
@@ -281,7 +331,7 @@ export default function Holiday_Packages() {
       </div>
 
       {/* ── RESULTS ── */}
-      <div style={{ background: '#FAF7F2', paddingBottom: '4rem' }}>
+      <div id="pkg-results" style={{ background: '#FAF7F2', paddingBottom: '4rem' }}>
 
         {/* results header */}
         {!loading && !error && (

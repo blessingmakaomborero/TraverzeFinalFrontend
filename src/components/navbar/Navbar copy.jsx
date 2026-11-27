@@ -25,6 +25,11 @@ const Navbar = ({ navlinks, solid = false }) => {
 
   const closeMenu = () => { setMenuOpen(false); setAccountOpen(false); };
 
+  const goTop = () => {
+    closeMenu();
+    window.scrollTo(0, 0);
+  };
+
   const handleLogout = () => {
     logout();
     closeMenu();
@@ -39,7 +44,7 @@ const Navbar = ({ navlinks, solid = false }) => {
       <header className={`lux-nav ${scrolled || solid ? 'lux-nav--scrolled' : 'lux-nav--transparent'}${solid ? ' lux-nav--solid' : ''}`}>
         <div className="lux-nav__inner">
           {/* Logo */}
-          <Link to="/" className="lux-nav__logo" onClick={closeMenu}>
+          <Link to="/" className="lux-nav__logo" onClick={goTop}>
             <img src={logo} alt="Sisonke Travels" className="lux-nav__logo-img" />
           </Link>
 
@@ -52,6 +57,7 @@ const Navbar = ({ navlinks, solid = false }) => {
                 className={({ isActive }) =>
                   `lux-nav__link ${isActive ? 'lux-nav__link--active' : ''}`
                 }
+                onClick={goTop}
               >
                 {item.path}
               </NavLink>
@@ -82,7 +88,7 @@ const Navbar = ({ navlinks, solid = false }) => {
                       <span style={{ fontSize: '0.7rem', color: '#9CA3AF', textTransform: 'uppercase', letterSpacing: '0.08em' }}>Signed in as</span>
                       <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#0A1628', wordBreak: 'break-all' }}>{user?.email}</span>
                     </div>
-                    <Link to="/dashboard" className="lux-nav__account-menu-item" onClick={closeMenu}>
+                    <Link to="/dashboard" className="lux-nav__account-menu-item" onClick={goTop}>
                       <FaTachometerAlt /> My Dashboard
                     </Link>
                     <button className="lux-nav__account-menu-item lux-nav__account-menu-item--danger" onClick={handleLogout}>
@@ -94,10 +100,10 @@ const Navbar = ({ navlinks, solid = false }) => {
             ) : (
               /* ── guest: sign in + book now ── */
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <Link to="/account" className="lux-nav__signin-btn">
+                <Link to="/account" className="lux-nav__signin-btn" onClick={goTop}>
                   <FaUserCircle /> Sign In
                 </Link>
-                <Link to="/enquiry" className="lux-nav__cta-btn">
+                <Link to="/enquiry" className="lux-nav__cta-btn" onClick={goTop}>
                   Book Now
                 </Link>
               </div>
@@ -129,7 +135,7 @@ const Navbar = ({ navlinks, solid = false }) => {
       {/* Mobile drawer */}
       <div className={`lux-nav__drawer ${menuOpen ? 'lux-nav__drawer--open' : ''}`}>
         <div className="lux-nav__drawer-inner">
-          <Link to="/" onClick={closeMenu} className="lux-nav__drawer-logo">
+          <Link to="/" onClick={goTop} className="lux-nav__drawer-logo">
             <img src={logo} alt="Sisonke Travels" className="lux-nav__logo-img lux-nav__logo-img--drawer" />
           </Link>
           <nav className="lux-nav__drawer-links">
@@ -137,7 +143,7 @@ const Navbar = ({ navlinks, solid = false }) => {
               <NavLink
                 key={i}
                 to={item.url}
-                onClick={closeMenu}
+                onClick={goTop}
                 className={({ isActive }) =>
                   `lux-nav__drawer-link ${isActive ? 'lux-nav__drawer-link--active' : ''}`
                 }
@@ -147,7 +153,7 @@ const Navbar = ({ navlinks, solid = false }) => {
               </NavLink>
             ))}
             {isLoggedIn && (
-              <NavLink to="/dashboard" onClick={closeMenu}
+              <NavLink to="/dashboard" onClick={goTop}
                 className={({ isActive }) => `lux-nav__drawer-link ${isActive ? 'lux-nav__drawer-link--active' : ''}`}>
                 <span className="lux-nav__drawer-num"><FaTachometerAlt /></span>
                 My Dashboard
@@ -166,10 +172,10 @@ const Navbar = ({ navlinks, solid = false }) => {
               </>
             ) : (
               <>
-                <Link to="/account" onClick={closeMenu} className="btn-gold" style={{ justifyContent: 'center', width: '100%', marginBottom: 10 }}>
+                <Link to="/account" onClick={goTop} className="btn-gold" style={{ justifyContent: 'center', width: '100%', marginBottom: 10 }}>
                   <FaUserCircle /> Sign In
                 </Link>
-                <Link to="/enquiry" onClick={closeMenu} className="btn-gold" style={{ justifyContent: 'center', width: '100%' }}>
+                <Link to="/enquiry" onClick={goTop} className="btn-gold" style={{ justifyContent: 'center', width: '100%' }}>
                   Book Your Journey
                 </Link>
               </>

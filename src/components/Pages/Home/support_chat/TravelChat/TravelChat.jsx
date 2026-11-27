@@ -4,6 +4,7 @@ import React, {
 import axios from 'axios';
 import { ChatEngineWrapper, Socket, ChatFeed } from 'react-chat-engine';
 import { BACKEND_URL } from '../../../../../customHooks/helper';
+import { useAuth } from '../../../../../context/AuthContext';
 import './chat.css';
 
 import {
@@ -21,14 +22,26 @@ const CE_PRIVATE_KEY = null;
 const AGENT_USERNAME = 'makomborero'; // ChatEngine.io agent username
 const LIVE_CHAT_AVAILABLE = Boolean(CE_PROJECT_ID && CE_PRIVATE_KEY);
 
-/* ── markdown-lite renderer ── */
+function escapeHtml(value) {
+  return String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+/* ── markdown-lite renderer. Text is escaped before tags are added. ── */
 function renderMarkdown(text) {
   if (!text) return '';
-  return text
+  return escapeHtml(text)
+    .replace(/\[([^\]]+)\]\(((?:https?:\/\/|mailto:|tel:)[^)\s]+|\/[^)\s]+)\)/g, (_, label, href) => {
+      const external = /^(https?:|mailto:|tel:)/.test(href);
+      const rel = external ? ' target="_blank" rel="noopener noreferrer"' : '';
+      return `<a class="tc-msg__link" href="${href}"${rel}>${label}</a>`;
+    })
     .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-    .replace(/\*(.*?)\*/g,     '<em>$1</em>')
-    .replace(/`(.*?)`/g,       '<code style="background:rgba(201,168,76,0.12);padding:1px 5px;border-radius:4px;font-size:0.85em">$1</code>')
-    .replace(/\n/g,            '<br />');
+    .replace(/\*(.*?)\*/g, '<em>$1</em>')
+    .replace(/\n/g, '<br />');
 }
 
 const fmtTime = () =>
@@ -36,9 +49,8 @@ const fmtTime = () =>
 
 /* ── escalation triggers — these chips/phrases hand off to live agent ── */
 const ESCALATION_TRIGGERS = [
-  'contact agent', 'talk to agent', 'speak to agent', 'live agent',
-  'real person', 'human', 'consultant', 'call now', 'whatsapp us',
-  'contact us', 'submit enquiry', 'book now',
+  'talk to an agent', 'talk to agent', 'live agent', 'live consultant',
+  'real person', 'speak to someone', 'call now', 'whatsapp us',
 ];
 const shouldEscalate = (text) =>
   ESCALATION_TRIGGERS.some(t => text.toLowerCase().includes(t));
@@ -46,14 +58,22 @@ const shouldEscalate = (text) =>
 /* ── initial AI message ── */
 const INIT_MSG = {
   id: 0, role: 'bot', time: fmtTime(),
-  text: "Hello — I'm **Tara**, the Sisonke Travels chat helper.\n\nI can help with flights, packages, bookings and payments. You can also ask for a **live consultant**.\n\n(Chat is text-based. Any short click sounds in the admin tools have no spoken words.)\n\nWhat do you need today?",
-  chips: ['Show me packages', 'Flight prices', 'How to book', 'Talk to an agent'],
+  text: "Hello — I'm **Tara** at **Sisonke Travels**.\n\nAsk me about packages, flight estimates, payments, or your own bookings once you're signed in.",
+  chips: ['Show me packages', 'Flight prices', 'How do I pay?', 'My bookings'],
 };
 
 /* ═══════════════════════════════════════════════════════════
    MAIN COMPONENT
 ═══════════════════════════════════════════════════════════ */
+const STARTERS = [
+  'Weekend in Victoria Falls',
+  'Safari packages',
+  'Flight prices',
+  'How do I pay?',
+];
+
 export default function TravelChat() {
+  const { jwt, user, isLoggedIn } = useAuth();
   /* window state */
   const [open,    setOpen]    = useState(false);
   const [started, setStarted] = useState(false);
@@ -122,12 +142,17 @@ export default function TravelChat() {
     }
 
     try {
+      const givenName = (user?.username || '').split(/[.\s@]/)[0];
       const res  = await fetch(`${BACKEND_URL}/api/ai-chat`, {
         method:  'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(jwt ? { Authorization: `Bearer ${jwt}` } : {}),
+        },
         body:    JSON.stringify({
           message: msg,
-          history: messages.slice(-10).map(m => ({ role: m.role, text: m.text })),
+          name: /^[A-Za-z]{2,30}$/.test(givenName) ? givenName : '',
+          history: messages.slice(-8).map(m => ({ role: m.role, text: m.text })),
         }),
       });
       const data = await res.json();
@@ -153,7 +178,7 @@ export default function TravelChat() {
     } finally {
       setAiLoading(false);
     }
-  }, [input, aiLoading, messages]);
+  }, [input, aiLoading, messages, jwt, user]);
 
   const handleKeyDown = e => {
     if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendAI(); }
@@ -183,7 +208,7 @@ export default function TravelChat() {
     if (!liveEmail.trim()) return;
     if (!LIVE_CHAT_AVAILABLE) {
       setCeError(
-        'Live chat is temporarily unavailable. Email enquiries@sisonketravels.co.zw or WhatsApp +263 77 123 4567 — or keep chatting with Tara.'
+        'Live chat is temporarily unavailable. Email enquiries@sisonketravels.co.zw or WhatsApp +263 719 239 230 — or keep chatting with Tara.'
       );
       return;
     }
@@ -238,16 +263,16 @@ export default function TravelChat() {
         const fid = ++msgIdRef.current;
         setMessages(prev => [...prev, {
           id: fid, role: 'bot', time: fmtTime(),
-          text: `I'm unable to connect to the live chat service right now. 😔\n\nPlease reach a consultant directly:\n\n📞 **+263 77 123 4567** (Call/WhatsApp)\n📧 **enquiries@sisonketravels.co.zw**\n\nOr submit an online enquiry and we'll respond within **60 minutes**.`,
+          text: `I'm unable to connect to the live chat service right now.\n\nPlease reach a consultant directly:\n\n📞 **+263 719 239 230** (Call/WhatsApp)\n📧 **enquiries@sisonketravels.co.zw**\n\nOr send an enquiry and the office will reply.`,
           chips: ['Submit enquiry', 'WhatsApp us', 'Back to AI'],
         }]);
       } else {
         setCeError(
           status === 401 || status === 403
-            ? 'Authentication failed. Please contact us directly at +263 77 123 4567.'
+            ? 'Authentication failed. Please call +263 719 239 230.'
             : status === 404
             ? 'Agent not available right now. Please try again shortly.'
-            : `Connection failed (${status || 'network error'}). Please try again or call +263 77 123 4567.`
+            : `Connection failed (${status || 'network error'}). Please try again or call +263 719 239 230.`
         );
       }
     } finally {
@@ -271,6 +296,8 @@ export default function TravelChat() {
     ? 'Connected · Agent online'
     : mode === 'escalating'
     ? 'Please enter your email'
+    : isLoggedIn
+    ? 'Online · Can see your trips'
     : 'Online · Responds instantly';
 
   /* ═══════════════════════════════════════════════════════
@@ -344,12 +371,20 @@ export default function TravelChat() {
             <div className="tc-welcome__icon">✈️</div>
             <div className="tc-welcome__title">Plan Your Perfect Trip</div>
             <p className="tc-welcome__sub">
-              Chat with our AI assistant Tara, or connect instantly with a <strong>live travel consultant</strong>.
-              Powered by 20 years of Sisonke Travels expertise.
+              Tara looks up live packages and flight estimates
+              {isLoggedIn ? ', and the bookings on your account' : ''}.
+              A consultant is one tap away.
             </p>
+            <div className="tc-starters">
+              {(isLoggedIn ? ['My bookings', ...STARTERS.slice(0, 3)] : STARTERS).map((prompt) => (
+                <button key={prompt} type="button" className="tc-chip" onClick={() => { setStarted(true); sendAI(prompt); }}>
+                  {prompt}
+                </button>
+              ))}
+            </div>
             <div style={{ display:'flex', gap:10, flexWrap:'wrap', justifyContent:'center' }}>
-              <button className="tc-welcome__start" onClick={() => setStarted(true)}>
-                <FaRobot /> Ask AI Tara
+              <button type="button" className="tc-welcome__start" onClick={() => setStarted(true)}>
+                <FaRobot /> Ask Tara
               </button>
               <button
                 className="tc-welcome__start tc-welcome__start--agent"
@@ -460,7 +495,7 @@ export default function TravelChat() {
               </p>
               <div style={{ display:'flex', flexDirection:'column', gap:7 }}>
                 {[
-                  { label:'📞 Call / WhatsApp', href:'tel:+263771234567',    val:'+263 77 123 4567' },
+                  { label:'📞 Call / WhatsApp', href:'https://wa.me/263719239230', val:'+263 719 239 230' },
                   { label:'📧 Email us',         href:'mailto:enquiries@sisonketravels.co.zw', val:'enquiries@...' },
                 ].map(c => (
                   <a key={c.href} href={c.href} style={{

@@ -19,11 +19,19 @@
   margin-bottom: 3rem;
 }
 
-.gallery-item {
+a.gallery-item {
   position: relative;
+  display: block;
+  height: 100%;
   border-radius: 12px;
   overflow: hidden;
   cursor: pointer;
+  text-decoration: none;
+  color: inherit;
+}
+a.gallery-item:focus-visible {
+  outline: 3px solid #0D47A1;
+  outline-offset: 3px;
 }
 
 .gallery-item--wide { grid-column: span 2; }

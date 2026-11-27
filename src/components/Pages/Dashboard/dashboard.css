@@ -188,3 +188,7 @@
 @media(max-width:768px){.db-hero{padding:68px 20px 28px;}.db-stats{padding:0 20px;}
   .db-body{padding:28px 20px 56px;}.db-pay-form__grid{grid-template-columns:1fr;}
   .db-booking-details{grid-template-columns:1fr 1fr;}}
+@media(max-width:520px){
+  .db-booking-details,.db-stats{grid-template-columns:1fr;}
+  .db-booking-card__footer,.db-section-title{flex-wrap:wrap;}
+}
