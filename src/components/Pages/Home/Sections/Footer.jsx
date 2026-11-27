@@ -40,13 +40,13 @@ const QUICK_LINKS = [
 ];
 
 const SERVICES = [
-  'Flight Bookings',
-  'Holiday Packages',
-  'Visa Assistance',
-  'Travel Insurance',
-  'Airport Transfers',
-  'Conference Travel',
-  'Luxury Cruises',
+  { label: 'Flight Bookings', to: '/servicesingle/flight-bookings' },
+  { label: 'Holiday Packages', to: '/servicesingle/holiday-packages' },
+  { label: 'Visa Assistance', to: '/servicesingle/visa-assistance' },
+  { label: 'Travel Insurance', to: '/servicesingle/travel-insurance' },
+  { label: 'Airport Transfers', to: '/servicesingle/airport-transfers' },
+  { label: 'Conference Travel', to: '/enquiry' },
+  { label: 'Luxury Cruises', to: '/Holiday_Packages' },
 ];
 
 const Footer = () => {
@@ -113,8 +113,10 @@ const Footer = () => {
             <div className="lux-footer__col">
               <h4 className="lux-footer__col-title">Our Services</h4>
               <ul className="lux-footer__list">
-                {SERVICES.map((s, i) => (
-                  <li key={i}><span className="lux-footer__list-item">→ {s}</span></li>
+                {SERVICES.map((s) => (
+                  <li key={s.to}>
+                    <Link to={s.to} className="lux-footer__list-link">→ {s.label}</Link>
+                  </li>
                 ))}
               </ul>
             </div>
