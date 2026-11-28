@@ -1,6 +1,7 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useMemo } from 'react';
 import { BACKEND_URL } from '../../customHooks/helper';
 import { useAuth } from '../../context/AuthContext';
+import DischubPay from '../payments/DischubPay';
 import '../Pages/Holiday_Packages/hotel/package-detail.css';
 
 import {
@@ -8,7 +9,7 @@ import {
   FaArrowLeft, FaArrowRight, FaSpinner, FaTimesCircle,
   FaTimes, FaLock, FaMobileAlt, FaUniversity,
   FaMoneyBillWave, FaInfoCircle,
-  FaEye, FaEyeSlash, FaShieldAlt,
+  FaEye, FaEyeSlash, FaShieldAlt, FaEnvelopeOpenText, FaSuitcase,
 } from 'react-icons/fa';
 import { MdHotel } from 'react-icons/md';
 import { formCheckbox, formInput, formSelect, formTextarea, withErr } from './formClasses';
@@ -84,26 +85,57 @@ const PAYMENT_METHODS = [
   { id:'cash',          icon:<FaMoneyBillWave />, name:'Cash / Office',      desc:'Pay in person. Recorded on your booking.' },
 ];
 
-const STEPS = [
-  { id:1, label:'Your Details', icon:<FaUser />        },
-  { id:2, label:'Travel Dates', icon:<FaCalendarAlt /> },
-  { id:3, label:'Payment',      icon:<FaCreditCard />  },
-  { id:4, label:'Confirm',      icon:<FaCheckCircle /> },
-];
+const COMMIT_MIN_PCT = 0.20;
+const COMMIT_MAX_PCT = 0.35;
+
+function roundMoney(n) {
+  return Math.round(Number(n) * 100) / 100;
+}
+
+function commitmentBounds(total) {
+  const t = roundMoney(total) || 0;
+  return {
+    total: t,
+    min: roundMoney(t * COMMIT_MIN_PCT),
+    max: roundMoney(t * COMMIT_MAX_PCT),
+    suggested: roundMoney(t * 0.25),
+  };
+}
+
+function stepsForIntent(intent) {
+  if (intent === 'enquiry') {
+    return [
+      { id: 1, label: 'Your Details', icon: <FaUser /> },
+      { id: 2, label: 'Travel Dates', icon: <FaCalendarAlt /> },
+      { id: 3, label: 'Confirm', icon: <FaCheckCircle /> },
+    ];
+  }
+  return [
+    { id: 1, label: 'Your Details', icon: <FaUser /> },
+    { id: 2, label: 'Travel Dates', icon: <FaCalendarAlt /> },
+    { id: 3, label: 'Payment', icon: <FaCreditCard /> },
+    { id: 4, label: 'Confirm', icon: <FaCheckCircle /> },
+  ];
+}
+
+const OFFLINE_PAY_IDS = new Set(['bank_transfer', 'cash']);
 
 const BLANK = {
+  intent: '',
   firstName:'', lastName:'', email:'', mobile:'', message:'',
   adults:'1', children:'0', roomType:'double',
   travelDate:'', returnDate:'',
-  paymentMethod:'', terms:false,
+  paymentMethod:'', commitmentAmount:'',
+  terms:false,
   password:'', confirmPassword:'',
 };
 
 /* ─────────────────────────────────────────────────────────────
    VALIDATION
 ───────────────────────────────────────────────────────────── */
-function validateStep(step, v, isExistingUser, isLoggedIn = false) {
+function validateStep(step, v, isExistingUser, isLoggedIn = false, packageCost = 0) {
   const e = {};
+  const isEnquiry = v.intent === 'enquiry';
   if (step === 1) {
     if (!v.firstName.trim()) e.firstName = 'First name is required.';
     if (!v.lastName.trim())  e.lastName  = 'Last name is required.';
@@ -111,8 +143,8 @@ function validateStep(step, v, isExistingUser, isLoggedIn = false) {
       e.email = 'Enter a valid email address.';
     if (v.mobile.replace(/\D/g,'').length < 9)
       e.mobile = 'Enter at least 9 digits.';
-    /* password — only required for new (guest) accounts */
-    if (!isExistingUser && !isLoggedIn) {
+    /* password — booking only, and only for new (guest) accounts */
+    if (!isEnquiry && !isExistingUser && !isLoggedIn) {
       if (!v.password || v.password.length < 8)
         e.password = 'Password must be at least 8 characters.';
       if (v.password !== v.confirmPassword)
@@ -128,10 +160,19 @@ function validateStep(step, v, isExistingUser, isLoggedIn = false) {
     }
     if (!v.roomType)   e.roomType   = 'Please select a room type.';
   }
-  if (step === 3) {
+  if (!isEnquiry && step === 3) {
     if (!v.paymentMethod) e.paymentMethod = 'Please choose a payment method.';
+    const total = calcTotal(packageCost, v.adults, v.children);
+    const bounds = commitmentBounds(total);
+    const amt = roundMoney(v.commitmentAmount);
+    if (!Number.isFinite(amt) || amt <= 0) {
+      e.commitmentAmount = `Enter a commitment fee between $${fmtMoney(bounds.min)} and $${fmtMoney(bounds.max)}.`;
+    } else if (amt + 0.01 < bounds.min || amt - 0.01 > bounds.max) {
+      e.commitmentAmount = `Commitment must be 20–35% of total ($${fmtMoney(bounds.min)}–$${fmtMoney(bounds.max)}).`;
+    }
   }
-  if (step === 4) {
+  const confirmStep = isEnquiry ? 3 : 4;
+  if (step === confirmStep) {
     if (!v.terms) e.terms = 'You must accept the terms to confirm.';
   }
   return e;
@@ -151,10 +192,10 @@ function Field({ label, error, children, full, hint }) {
   );
 }
 
-function Stepper({ current }) {
+function Stepper({ current, steps }) {
   return (
     <div className="pd-stepper">
-      {STEPS.map(s => {
+      {steps.map(s => {
         const done = s.id < current; const active = s.id === current;
         return (
           <div key={s.id} className={`pd-step${active?' pd-step--active':''}${done?' pd-step--done':''}`}>
@@ -176,7 +217,8 @@ function StepDetails({ v, e, onChange, cost, isExistingUser, checkingEmail, onEm
   const children = Number(v.children);
   const [showPwd,  setShowPwd]  = React.useState(false);
   const [showPwd2, setShowPwd2] = React.useState(false);
-  const skipAccount = !!(isLoggedIn || isExistingUser);
+  const isEnquiry = v.intent === 'enquiry';
+  const skipAccount = !!(isEnquiry || isLoggedIn || isExistingUser);
 
   /* password strength */
   const strength = !v.password ? 0
@@ -462,27 +504,53 @@ function StepDates({ v, e, onChange, packageDuration }) {
 ───────────────────────────────────────────────────────────── */
 function StepPayment({ v, e, onChange, cost }) {
   const total    = calcTotal(cost, v.adults, v.children);
+  const bounds   = commitmentBounds(total);
   const selected = PAYMENT_METHODS.find(m => m.id === v.paymentMethod);
+  const commitVal = v.commitmentAmount === '' || v.commitmentAmount == null
+    ? ''
+    : v.commitmentAmount;
+
+  React.useEffect(() => {
+    if (v.commitmentAmount === '' || v.commitmentAmount == null) {
+      onChange({ target: { name: 'commitmentAmount', value: String(bounds.suggested) } });
+    }
+    // seed once when entering payment step
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return (
     <div className="pd-field-group">
-      <div className="pd-section-label">Choose How You'd Like to Pay</div>
+      <div className="pd-section-label">Commitment fee &amp; payment method</div>
 
-      {/* total reminder */}
-      <div style={{
-        display:'flex', justifyContent:'space-between', alignItems:'center',
-        background:'#FAF7F2', borderRadius:10, padding:'12px 16px',
-        border:'1px solid rgba(10,22,40,0.07)', marginBottom:4,
-      }}>
-        <span style={{ fontSize:'0.82rem', color:'#6B7280' }}>
-          Total for {v.adults} adult{v.adults!=='1'?'s':''}
-          {Number(v.children)>0 && ` + ${v.children} child${v.children!=='1'?'ren':''}`}
-        </span>
-        <span style={{ fontFamily:"'Inter',serif", fontWeight:700, color:'#C9A84C', fontSize:'1.2rem' }}>
-          ${fmtMoney(total)} USD
-        </span>
+      <div className="pd-commit-box">
+        <div className="pd-commit-box__row">
+          <span>Package total</span>
+          <strong>${fmtMoney(total)} USD</strong>
+        </div>
+        <div className="pd-commit-box__row pd-commit-box__row--accent">
+          <span>Commitment due now (20–35%)</span>
+          <strong>${fmtMoney(roundMoney(commitVal || bounds.suggested))} USD</strong>
+        </div>
+        <p className="pd-commit-box__hint">
+          Pay a commitment fee between <strong>${fmtMoney(bounds.min)}</strong> and{' '}
+          <strong>${fmtMoney(bounds.max)}</strong> to hold this booking. The remaining balance is paid later.
+        </p>
+        <Field label="Commitment amount (USD)" error={e.commitmentAmount}
+          hint={`Allowed range $${fmtMoney(bounds.min)} – $${fmtMoney(bounds.max)}`}>
+          <input
+            type="number"
+            name="commitmentAmount"
+            min={bounds.min}
+            max={bounds.max}
+            step="0.01"
+            className={withErr(formInput, e.commitmentAmount)}
+            value={commitVal}
+            onChange={onChange}
+          />
+        </Field>
       </div>
 
+      <div className="pd-section-label">Choose how you&apos;ll pay the commitment</div>
       <div className="pd-payment-grid">
         {PAYMENT_METHODS.map(m => (
           <div key={m.id}
@@ -502,21 +570,13 @@ function StepPayment({ v, e, onChange, cost }) {
 
       {selected && (
         <div className="pd-payment-note">
-          <strong>Next steps for {selected.name}:</strong>&nbsp;
-          {selected.id==='bank_transfer' && <>After the booking is confirmed, log the transfer from your dashboard. A consultant confirms it.</>}
-          {selected.id==='ecocash'       && <>Pay from your dashboard. EcoCash prompts <strong>{v.mobile||'your number'}</strong>.</>}
-          {selected.id==='innbucks'      && <>Pay from your dashboard and scan the InnBucks QR.</>}
-          {selected.id==='omari'         && <>Pay from your dashboard and enter the O&apos;mari OTP.</>}
-          {selected.id==='zimswitch'     && <>Pay from your dashboard. The card form stays on the page and we never store the card number.</>}
-          {selected.id==='dischub'       && <>Pay from your dashboard. Dischub shows every method and sends you back when it is done.</>}
-          {selected.id==='cash'          && <>Pay at the office, then log it on your dashboard so a consultant can confirm it.</>}
+          <FaLock style={{ color:'#C9A84C', marginRight:6 }} />
+          <strong>After you confirm:</strong>&nbsp;
+          {OFFLINE_PAY_IDS.has(selected.id)
+            ? <>Log this {selected.name} payment against the booking. A consultant confirms it before the balance changes.</>
+            : <>Complete a live {selected.name} payment for the commitment via Dischub. The booking updates only after the gateway confirms success.</>}
         </div>
       )}
-
-      <div className="pd-payment-note" style={{ marginTop:0 }}>
-        <FaLock style={{ color:'#C9A84C', marginRight:6 }} />
-        <strong>100% secure.</strong> Payment is handled by our qualified consultants — we never store card numbers.
-      </div>
     </div>
   );
 }
@@ -526,12 +586,15 @@ function StepPayment({ v, e, onChange, cost }) {
 ───────────────────────────────────────────────────────────── */
 function StepConfirm({ v, e, onChange, packageTitle, cost, packageDuration }) {
   const total     = calcTotal(cost, v.adults, v.children);
+  const isEnquiry = v.intent === 'enquiry';
   const payLabel  = PAYMENT_METHODS.find(m => m.id===v.paymentMethod)?.name ?? v.paymentMethod;
   const roomLabel = ROOMS.find(r => r.value===v.roomType)?.label ?? v.roomType;
   const adults    = Number(v.adults);
   const children  = Number(v.children);
+  const commit    = roundMoney(v.commitmentAmount);
 
   const rows = [
+    { label:'Type',           value: isEnquiry ? 'Enquiry (no payment)' : 'Booking' },
     { label:'Package',        value: packageTitle },
     { label:'Duration',       value: packageDuration || '—' },
     { label:'Lead Traveller', value: `${v.firstName} ${v.lastName}` },
@@ -544,13 +607,14 @@ function StepConfirm({ v, e, onChange, packageTitle, cost, packageDuration }) {
     { label:'Check-in',       value: fmtDate(v.travelDate) },
     { label:'Check-out',      value: fmtDate(v.returnDate) },
     { label:'Room',           value: roomLabel },
-    { label:'Payment',        value: payLabel },
+    !isEnquiry ? { label:'Payment method', value: payLabel } : null,
+    !isEnquiry ? { label:'Commitment due now', value: `$${fmtMoney(commit)} USD` } : null,
     v.message ? { label:'Notes', value: v.message } : null,
   ].filter(Boolean);
 
   return (
     <div className="pd-field-group">
-      <div className="pd-section-label">Review Your Booking</div>
+      <div className="pd-section-label">{isEnquiry ? 'Review Your Enquiry' : 'Review Your Booking'}</div>
 
       <div style={{ display:'flex', flexDirection:'column', gap:8 }}>
         {rows.map(r => (
@@ -561,14 +625,25 @@ function StepConfirm({ v, e, onChange, packageTitle, cost, packageDuration }) {
         ))}
       </div>
 
-      {/* total breakdown */}
       <div className="pd-review-total">
         <div>
           <div className="pd-review-total__label">
-            Total ({adults} adult{adults!==1?'s':''}{children>0?` + ${children} child${children!==1?'ren':''}`:''})
+            Package total ({adults} adult{adults!==1?'s':''}{children>0?` + ${children} child${children!==1?'ren':''}`:''})
           </div>
+          {!isEnquiry && (
+            <div className="pd-review-total__label" style={{ marginTop: 4 }}>
+              Commitment due now
+            </div>
+          )}
         </div>
-        <div className="pd-review-total__amount">${fmtMoney(total)} <span style={{ fontSize:'1rem' }}>USD</span></div>
+        <div style={{ textAlign: 'right' }}>
+          <div className="pd-review-total__amount">${fmtMoney(total)} <span style={{ fontSize:'1rem' }}>USD</span></div>
+          {!isEnquiry && (
+            <div className="pd-review-total__amount" style={{ fontSize: '1.15rem', marginTop: 4 }}>
+              ${fmtMoney(commit)} <span style={{ fontSize:'0.9rem' }}>USD</span>
+            </div>
+          )}
+        </div>
       </div>
 
       <div className="pd-terms-row">
@@ -588,7 +663,9 @@ function StepConfirm({ v, e, onChange, packageTitle, cost, packageDuration }) {
           <a href="/terms" target="_blank" rel="noreferrer">Terms &amp; Conditions</a>
           {' '}and{' '}
           <a href="/privacy" target="_blank" rel="noreferrer">Privacy Policy</a>.
-          I understand this booking is subject to availability and consultant confirmation.
+          {isEnquiry
+            ? ' I understand this is an enquiry only — no payment is due now.'
+            : ' I understand a live commitment payment follows, and the booking is subject to availability.'}
         </label>
       </div>
       {e.terms && (
@@ -614,6 +691,15 @@ export default function BookingWizard({
   const [newUser,       setNewUser]      = useState(false);
   const [isExistingUser,setIsExisting]   = useState(false);
   const [checkingEmail, setCheckingEmail]= useState(false);
+  const [dirty,         setDirty]        = useState(false);
+  const [createdBooking, setCreatedBooking] = useState(null);
+  const [payJwt, setPayJwt] = useState(null);
+  const [commitmentPaid, setCommitmentPaid] = useState(null);
+  const [payOutcome, setPayOutcome] = useState(null); /* 'paid' | 'offline_pending' */
+
+  const steps = useMemo(() => stepsForIntent(values.intent), [values.intent]);
+  const isEnquiry = values.intent === 'enquiry';
+  const confirmStep = isEnquiry ? 3 : 4;
 
   /* Prefill from AuthContext when already signed in */
   React.useEffect(() => {
@@ -655,34 +741,76 @@ export default function BookingWizard({
   const handleChange = useCallback(e => {
     const { name, value } = e.target;
     if (isLoggedIn && name === 'email') return; // keep account email
+    setDirty(true);
     setValues(prev => ({ ...prev, [name]: value }));
     setErrors(prev => ({ ...prev, [name]: undefined }));
     /* re-check email existence when email field changes */
     if (name === 'email') setIsExisting(false);
   }, [isLoggedIn]);
 
+  /* Guard close so backdrop / Escape / X don't wipe unsaved booking fields */
+  const requestClose = useCallback(() => {
+    if (status === 'success' || status === 'enquiry_success') {
+      onClose();
+      return;
+    }
+    const hasUnsaved = dirty || step > 1 || !!values.intent || status === 'awaiting_payment';
+    if (hasUnsaved && !window.confirm('Discard changes? Your booking details will be lost.')) {
+      return;
+    }
+    onClose();
+  }, [dirty, step, status, onClose, values.intent]);
+
   const handleEmailBlur = useCallback(() => {
     if (!isLoggedIn && values.email) checkEmail(values.email);
   }, [values.email, checkEmail, isLoggedIn]);
 
-  const handleNext = () => {
-    const errs = validateStep(step, values, isExistingUser || isLoggedIn, isLoggedIn);
-    if (Object.keys(errs).length) { setErrors(errs); return; }
+  const chooseIntent = (intent) => {
+    setDirty(true);
+    setValues((prev) => ({ ...prev, intent }));
+    setStep(1);
     setErrors({});
-    setStep(s => Math.min(s + 1, STEPS.length));
   };
 
-  const handlePrev = () => { setErrors({}); setStep(s => Math.max(s - 1, 1)); };
+  const handleNext = () => {
+    const errs = validateStep(step, values, isExistingUser || isLoggedIn, isLoggedIn, packageCost);
+    if (Object.keys(errs).length) { setErrors(errs); return; }
+    setErrors({});
+    setStep(s => Math.min(s + 1, steps.length));
+  };
+
+  const handlePrev = () => {
+    setErrors({});
+    if (step === 1) {
+      setValues((prev) => ({ ...prev, intent: '' }));
+      return;
+    }
+    setStep(s => Math.max(s - 1, 1));
+  };
+
+  const payAuthFetch = useCallback(async (url, options = {}) => {
+    const token = payJwt || jwt;
+    const res = await fetch(url, {
+      ...options,
+      headers: {
+        'Content-Type': 'application/json',
+        ...(options.headers || {}),
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+    });
+    return res;
+  }, [payJwt, jwt]);
 
   const handleSubmit = async () => {
-    const errs = validateStep(4, values, isExistingUser || isLoggedIn, isLoggedIn);
+    const errs = validateStep(confirmStep, values, isExistingUser || isLoggedIn, isLoggedIn, packageCost);
     if (Object.keys(errs).length) { setErrors(errs); return; }
     setStatus('submitting'); setApiMsg('');
 
     const payLabel  = PAYMENT_METHODS.find(m => m.id === values.paymentMethod)?.name ?? values.paymentMethod;
     const roomLabel = ROOMS.find(r => r.value === values.roomType)?.label ?? values.roomType;
     const total     = calcTotal(packageCost, values.adults, values.children);
-    const skipPassword = isExistingUser || isLoggedIn;
+    const skipPassword = isEnquiry || isExistingUser || isLoggedIn;
+    const commitment = roundMoney(values.commitmentAmount);
 
     try {
       const res = await fetch(`${BACKEND_URL}/api/booking/create`, {
@@ -692,6 +820,7 @@ export default function BookingWizard({
           ...(jwt ? { Authorization: `Bearer ${jwt}` } : {}),
         },
         body: JSON.stringify({
+          intent:          values.intent || 'booking',
           firstName:       values.firstName,
           lastName:        values.lastName,
           email:           values.email,
@@ -706,16 +835,25 @@ export default function BookingWizard({
           children:        values.children,
           roomType:        roomLabel,
           totalCost:       total,
-          paymentMethod:   payLabel,
+          paymentMethod:   isEnquiry ? undefined : payLabel,
+          commitmentAmount: isEnquiry ? undefined : commitment,
           notes:           values.message ||
-            `Room: ${roomLabel} | Duration: ${packageDuration} | Payment: ${payLabel} | Total: $${fmtMoney(total)}`,
+            (isEnquiry
+              ? `Enquiry | Room: ${roomLabel} | Duration: ${packageDuration} | Total estimate: $${fmtMoney(total)}`
+              : `Room: ${roomLabel} | Duration: ${packageDuration} | Payment: ${payLabel} | Total: $${fmtMoney(total)} | Commitment: $${fmtMoney(commitment)}`),
         }),
       });
 
       const data = await res.json();
-      if (!res.ok) throw new Error(data?.error?.message || 'Submission failed.');
+      if (!res.ok) throw new Error(data?.error?.message || data?.message || 'Submission failed.');
+
+      if (data.intent === 'enquiry' || isEnquiry) {
+        setStatus('enquiry_success');
+        return;
+      }
 
       if (data.user?.jwt) {
+        setPayJwt(data.user.jwt);
         loginFromBooking(data.user.jwt, {
           id:       data.user.id,
           email:    data.user.email,
@@ -724,14 +862,10 @@ export default function BookingWizard({
       }
 
       setRef(data.booking.bookingRef);
-      setNewUser(data.user.isNewUser);
-      setStatus('success');
-      /* Prefer dedicated confirmation page when we have a ref */
-      if (data.booking?.bookingRef) {
-        setTimeout(() => {
-          window.location.assign(`/booking/confirmed/${encodeURIComponent(data.booking.bookingRef)}`);
-        }, 1200);
-      }
+      setNewUser(!!data.user?.isNewUser);
+      setCreatedBooking(data.booking);
+      setCommitmentPaid(data.commitmentAmount ?? commitment);
+      setStatus('awaiting_payment');
     } catch (err) {
       console.error('Booking error:', err);
       setApiMsg(err.message || 'Something went wrong. Please try again.');
@@ -745,141 +879,166 @@ export default function BookingWizard({
     return () => { document.body.style.overflow = ''; };
   }, []);
   React.useEffect(() => {
-    const h = e => { if (e.key==='Escape') onClose(); };
+    const h = e => { if (e.key==='Escape') requestClose(); };
     window.addEventListener('keydown', h);
     return () => window.removeEventListener('keydown', h);
-  }, [onClose]);
+  }, [requestClose]);
 
   const total    = calcTotal(packageCost, values.adults, values.children);
   const payLabel = PAYMENT_METHODS.find(m => m.id===values.paymentMethod)?.name ?? '';
+  const offlineOnly = OFFLINE_PAY_IDS.has(values.paymentMethod);
 
-  /* ── SUCCESS ── */
-  if (status === 'success') {
-    return (
-      <div className="pd-modal-overlay" onClick={onClose}>
-        <div className="pd-modal" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true">
-          <div className="pd-modal__header">
-            <div className="pd-modal__header-left">
-              <span className="pd-modal__header-icon"><MdHotel /></span>
-              <div>
-                <div className="pd-modal__title">Booking Confirmed</div>
-                <div className="pd-modal__subtitle">Sisonke Travels · {packageTitle}</div>
-              </div>
-            </div>
-            <button type="button" className="pd-modal__close" onClick={onClose} aria-label="Close">
-              <svg
-                className="pd-modal__close-x"
-                xmlns="http://www.w3.org/2000/svg"
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                preserveAspectRatio="xMidYMid meet"
-                fill="none"
-                aria-hidden="true"
-                focusable="false"
-              >
-                <path
-                  d="M6 6 L18 18 M18 6 L6 18"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  vectorEffect="non-scaling-stroke"
-                />
-              </svg>
-            </button>
-          </div>
-          <div className="pd-success">
-            <div className="pd-success__icon"><FaCheckCircle /></div>
-            <h3 className="pd-success__title">You're All Set!</h3>
-            <p className="pd-success__text">
-              Thank you, <strong>{values.firstName}</strong>! A senior consultant will contact you
-              at <strong>{values.email}</strong> within 60 minutes to confirm availability
-              and send your <strong>{payLabel}</strong> payment details.
-            </p>
-            <div className="pd-success__ref">Booking Reference: {ref}</div>
-            {newUser && (
-              <div style={{
-                background:'rgba(201,168,76,0.10)', border:'1px solid rgba(201,168,76,0.30)',
-                borderRadius:12, padding:'16px 20px', maxWidth:400, textAlign:'left',
-                fontSize:'0.85rem', color:'#0A1628', lineHeight:1.7, width:'100%',
-              }}>
-                <div style={{ fontWeight:700, fontSize:'0.9rem', marginBottom:6 }}>
-                  🎉 Your customer account is ready!
-                </div>
-                <div style={{ marginBottom:4 }}>Login at <strong>/dashboard</strong> using:</div>
-                <div>📧 <strong>Email:</strong> {values.email}</div>
-                <div>🔑 <strong>Password:</strong> the one you just created</div>
-                <div style={{ fontSize:'0.78rem', color:'#6B7280', marginTop:8 }}>
-                  Your password has also been sent to your email for safekeeping.
-                </div>
-              </div>
-            )}
-            <p style={{ fontSize:'0.8rem', color:'#6B7280', maxWidth:340, textAlign:'center', lineHeight:1.6 }}>
-              Track payments, view booking history and manage your trip from your dashboard.
-            </p>
-            <div style={{ display:'flex', gap:10, flexWrap:'wrap', justifyContent:'center' }}>
-              <a href="/dashboard" style={{
-                padding:'12px 24px', borderRadius:50,
-                background:'linear-gradient(135deg,#C9A84C,#E8C97A)',
-                color:'#0A1628', fontWeight:700, fontSize:'0.9rem',
-                textDecoration:'none', display:'inline-block',
-              }}>
-                View My Dashboard →
-              </a>
-              <button style={{
-                padding:'12px 24px', borderRadius:50, border:'1px solid rgba(10,22,40,0.2)',
-                background:'transparent', color:'#0A1628',
-                fontWeight:600, cursor:'pointer', fontFamily:'inherit', fontSize:'0.9rem',
-              }} onClick={onClose}>
-                Close
-              </button>
+  const modalChrome = (title, subtitle, children) => (
+    <div className="pd-modal-overlay" onClick={status === 'success' || status === 'enquiry_success' ? onClose : requestClose}>
+      <div className="pd-modal" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true">
+        <div className="pd-modal__header">
+          <div className="pd-modal__header-left">
+            <span className="pd-modal__header-icon"><MdHotel /></span>
+            <div>
+              <div className="pd-modal__title">{title}</div>
+              <div className="pd-modal__subtitle">{subtitle}</div>
             </div>
           </div>
+          <button type="button" className="pd-modal__close"
+            onClick={status === 'success' || status === 'enquiry_success' ? onClose : requestClose}
+            aria-label="Close">
+            <svg className="pd-modal__close-x" xmlns="http://www.w3.org/2000/svg" width="18" height="18"
+              viewBox="0 0 24 24" preserveAspectRatio="xMidYMid meet" fill="none" aria-hidden="true" focusable="false">
+              <path d="M6 6 L18 18 M18 6 L6 18" stroke="currentColor" strokeWidth="2"
+                strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+            </svg>
+          </button>
         </div>
+        {children}
+      </div>
+    </div>
+  );
+
+  /* ── ENQUIRY SUCCESS (no payment) ── */
+  if (status === 'enquiry_success') {
+    return modalChrome('Enquiry sent', `Sisonke Travels · ${packageTitle}`, (
+      <div className="pd-success">
+        <div className="pd-success__icon"><FaEnvelopeOpenText /></div>
+        <h3 className="pd-success__title">Enquiry received</h3>
+        <p className="pd-success__text">
+          Thank you, <strong>{values.firstName}</strong>. A consultant will contact you at{' '}
+          <strong>{values.email}</strong> about <strong>{packageTitle}</strong>.
+          No payment has been taken.
+        </p>
+        <button className="pd-btn-submit" type="button" onClick={onClose}>Close</button>
+      </div>
+    ));
+  }
+
+  /* ── BOOKING SUCCESS after real payment / offline log ── */
+  if (status === 'success') {
+    return modalChrome('Booking secured', `Sisonke Travels · ${packageTitle}`, (
+      <div className="pd-success">
+        <div className="pd-success__icon"><FaCheckCircle /></div>
+        <h3 className="pd-success__title">Commitment received</h3>
+        <p className="pd-success__text">
+          Thank you, <strong>{values.firstName}</strong>. Booking <strong>{ref}</strong> is registered.
+          {commitmentPaid != null && payOutcome === 'offline_pending' && (
+            <> Commitment of <strong>${fmtMoney(commitmentPaid)} USD</strong> was logged as pending via {payLabel}; a consultant confirms it before the balance changes.</>
+          )}
+          {commitmentPaid != null && payOutcome !== 'offline_pending' && (
+            <> Commitment of <strong>${fmtMoney(commitmentPaid)} USD</strong> was confirmed via {payLabel}.</>
+          )}
+          {' '}A consultant will confirm availability shortly.
+        </p>
+        <div className="pd-success__ref">Booking Reference: {ref}</div>
+        {newUser && (
+          <p style={{ fontSize:'0.85rem', color:'#6B7280', maxWidth:400, textAlign:'center' }}>
+            Your account is ready — sign in at <strong>/dashboard</strong> with {values.email}.
+          </p>
+        )}
+        <div style={{ display:'flex', gap:10, flexWrap:'wrap', justifyContent:'center' }}>
+          <a href={`/booking/confirmed/${encodeURIComponent(ref)}`} className="pd-btn-submit"
+            style={{ textDecoration:'none', display:'inline-flex', alignItems:'center' }}>
+            View confirmation →
+          </a>
+          <button type="button" className="pd-btn-prev" onClick={onClose}>Close</button>
+        </div>
+      </div>
+    ));
+  }
+
+  /* ── LIVE PAYMENT (Dischub / offline record) ── */
+  if (status === 'awaiting_payment' && createdBooking) {
+    return modalChrome(
+      `Pay commitment · ${ref}`,
+      `Due now $${fmtMoney(commitmentPaid)} of $${fmtMoney(total)} total`,
+      <div className="pd-form-body" style={{ paddingBottom: 24 }}>
+        <DischubPay
+          booking={createdBooking}
+          authFetch={payAuthFetch}
+          defaultPhone={values.mobile}
+          fixedAmount={commitmentPaid}
+          preferredMethod={values.paymentMethod === 'dischub' ? 'redirect' : values.paymentMethod}
+          offlineOnly={offlineOnly}
+          lead={`Pay the commitment fee of $${fmtMoney(commitmentPaid)} USD now via Dischub (or log bank/cash for consultant confirmation). Success only after the gateway or pending log confirms — not a simulated paid state.`}
+          onSuccess={(data) => {
+            if (data?.booking) setCreatedBooking((prev) => ({ ...prev, ...data.booking }));
+            const pending = data?.payment?.status === 'pending'
+              || (typeof data?.note === 'string' && /pending/i.test(data.note))
+              || offlineOnly;
+            setPayOutcome(pending ? 'offline_pending' : 'paid');
+            setStatus('success');
+          }}
+          onCancel={requestClose}
+        />
       </div>
     );
   }
 
+  /* ── INTENT CHOOSER ── */
+  if (!values.intent) {
+    return modalChrome(`Book: ${packageTitle}`, `${packageDuration} · from $${fmtMoney(Number(packageCost))} pp`, (
+      <div className="pd-form-body" style={{ paddingBottom: 28 }}>
+        <div className="pd-section-label">How would you like to proceed?</div>
+        <div className="pd-intent-grid">
+          <button type="button" className="pd-intent-card" onClick={() => chooseIntent('booking')}>
+            <span className="pd-intent-card__icon"><FaSuitcase /></span>
+            <strong>Booking</strong>
+            <span>Reserve this package and pay a 20–35% commitment fee now via EcoCash, InnBucks, O&apos;mari, Zimswitch, Dischub, bank transfer, or cash.</span>
+          </button>
+          <button type="button" className="pd-intent-card" onClick={() => chooseIntent('enquiry')}>
+            <span className="pd-intent-card__icon"><FaEnvelopeOpenText /></span>
+            <strong>Enquiry</strong>
+            <span>Ask a consultant about this package. No payment is collected.</span>
+          </button>
+        </div>
+      </div>
+    ));
+  }
+
   /* ── WIZARD ── */
   return (
-    <div className="pd-modal-overlay" onClick={onClose}>
+    <div className="pd-modal-overlay" onClick={requestClose}>
       <div className="pd-modal" onClick={e=>e.stopPropagation()}
-        role="dialog" aria-modal="true" aria-label="Book this package">
+        role="dialog" aria-modal="true" aria-label={isEnquiry ? 'Package enquiry' : 'Book this package'}>
 
         <div className="pd-modal__header">
           <div className="pd-modal__header-left">
             <span className="pd-modal__header-icon"><MdHotel /></span>
             <div>
-              <div className="pd-modal__title">Book: {packageTitle}</div>
+              <div className="pd-modal__title">{isEnquiry ? 'Enquire:' : 'Book:'} {packageTitle}</div>
               <div className="pd-modal__subtitle">
-                {packageDuration}&nbsp;·&nbsp;from ${fmtMoney(Number(packageCost))} pp&nbsp;·&nbsp;No booking fee
+                {isEnquiry ? 'Enquiry · no payment' : 'Booking · commitment fee required'}
+                &nbsp;·&nbsp;{packageDuration}&nbsp;·&nbsp;from ${fmtMoney(Number(packageCost))} pp
               </div>
             </div>
           </div>
-          <button type="button" className="pd-modal__close" onClick={onClose} aria-label="Close">
-            <svg
-              className="pd-modal__close-x"
-              xmlns="http://www.w3.org/2000/svg"
-              width="18"
-              height="18"
-              viewBox="0 0 24 24"
-              preserveAspectRatio="xMidYMid meet"
-              fill="none"
-              aria-hidden="true"
-              focusable="false"
-            >
-              <path
-                d="M6 6 L18 18 M18 6 L6 18"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                vectorEffect="non-scaling-stroke"
-              />
+          <button type="button" className="pd-modal__close" onClick={requestClose} aria-label="Close">
+            <svg className="pd-modal__close-x" xmlns="http://www.w3.org/2000/svg" width="18" height="18"
+              viewBox="0 0 24 24" preserveAspectRatio="xMidYMid meet" fill="none" aria-hidden="true" focusable="false">
+              <path d="M6 6 L18 18 M18 6 L6 18" stroke="currentColor" strokeWidth="2"
+                strokeLinecap="round" vectorEffect="non-scaling-stroke" />
             </svg>
           </button>
         </div>
 
-        <Stepper current={step} />
+        <Stepper current={step} steps={steps} />
 
         <div className="pd-form-body">
           {step===1 && <StepDetails  v={values} e={errors} onChange={handleChange}
@@ -888,9 +1047,13 @@ export default function BookingWizard({
                           onEmailBlur={handleEmailBlur}
                           isLoggedIn={isLoggedIn} />}
           {step===2 && <StepDates    v={values} e={errors} onChange={handleChange} packageDuration={packageDuration} />}
-          {step===3 && <StepPayment  v={values} e={errors} onChange={handleChange} cost={packageCost} />}
-          {step===4 && <StepConfirm  v={values} e={errors} onChange={handleChange}
-                          packageTitle={packageTitle} cost={packageCost} packageDuration={packageDuration} />}
+          {step===3 && !isEnquiry && (
+            <StepPayment v={values} e={errors} onChange={handleChange} cost={packageCost} />
+          )}
+          {((isEnquiry && step===3) || (!isEnquiry && step===4)) && (
+            <StepConfirm v={values} e={errors} onChange={handleChange}
+              packageTitle={packageTitle} cost={packageCost} packageDuration={packageDuration} />
+          )}
         </div>
 
         {status==='error' && (
@@ -900,7 +1063,6 @@ export default function BookingWizard({
           </div>
         )}
 
-        {/* live total footer strip */}
         <div style={{
           display:'flex', justifyContent:'space-between', alignItems:'center',
           padding:'10px 28px', background:'#FAF7F2',
@@ -909,6 +1071,7 @@ export default function BookingWizard({
           <span style={{ color:'#6B7280' }}>
             {values.adults} adult{values.adults!=='1'?'s':''}
             {Number(values.children)>0 && ` + ${values.children} child${values.children!=='1'?'ren':''}`}
+            {!isEnquiry && values.commitmentAmount ? ` · commitment $${fmtMoney(roundMoney(values.commitmentAmount))}` : ''}
           </span>
           <span style={{ fontFamily:"'Inter',serif", fontWeight:700, color:'#C9A84C', fontSize:'1.1rem' }}>
             ${fmtMoney(total)} USD
@@ -916,18 +1079,18 @@ export default function BookingWizard({
         </div>
 
         <div className="pd-form-footer">
-          {step > 1
-            ? <button className="pd-btn-prev" onClick={handlePrev} disabled={status==='submitting'}>
-                <FaArrowLeft /> Back
-              </button>
-            : <span />}
+          <button className="pd-btn-prev" onClick={handlePrev} disabled={status==='submitting'}>
+            <FaArrowLeft /> Back
+          </button>
 
-          {step < STEPS.length
+          {step < steps.length
             ? <button className="pd-btn-next" onClick={handleNext}>Continue <FaArrowRight /></button>
             : <button className="pd-btn-submit" onClick={handleSubmit} disabled={status==='submitting'}>
                 {status==='submitting'
-                  ? <><FaSpinner className="pd-spin" /> Confirming…</>
-                  : <><FaCheckCircle /> Confirm Booking</>}
+                  ? <><FaSpinner className="pd-spin" /> {isEnquiry ? 'Sending…' : 'Creating booking…'}</>
+                  : isEnquiry
+                    ? <><FaEnvelopeOpenText /> Send Enquiry</>
+                    : <><FaCheckCircle /> Confirm &amp; Pay Commitment</>}
               </button>}
         </div>
       </div>

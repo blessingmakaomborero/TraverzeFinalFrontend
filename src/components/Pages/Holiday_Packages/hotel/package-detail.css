@@ -305,6 +305,24 @@ html body .pd-modal__close svg.pd-modal__close-x,
   padding:13px 17px;display:flex;justify-content:space-between;align-items:center;margin-top:6px;}
 .pd-review-total__label{font-family: 'Inter', system-ui, sans-serif;font-size:.80rem;font-weight:600;color:rgba(255,255,255,.72);}
 .pd-review-total__amount{font-family: 'Inter', system-ui, sans-serif;font-size:1.45rem;font-weight:700;color: #0A5AA3;}
+/* ── INTENT + COMMITMENT ── */
+.pd-intent-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px;}
+.pd-intent-card{text-align:left;border:1.5px solid rgba(10,22,40,.12);border-radius:14px;padding:18px 16px;
+  background:#fff;cursor:pointer;display:flex;flex-direction:column;gap:8px;font-family:inherit;
+  transition:border-color .2s, box-shadow .2s, transform .2s;}
+.pd-intent-card:hover{border-color:#2AA7FF;box-shadow:0 8px 24px rgba(10,22,40,.08);transform:translateY(-1px);}
+.pd-intent-card__icon{width:36px;height:36px;border-radius:10px;background:rgba(42,167,255,.12);color:#0D47A1;
+  display:inline-flex;align-items:center;justify-content:center;font-size:1rem;}
+.pd-intent-card strong{font-size:1rem;color:#0A1628;}
+.pd-intent-card span:last-child{font-size:.82rem;line-height:1.55;color:#6B7280;}
+.pd-commit-box{background:#FAF7F2;border:1px solid rgba(10,22,40,.08);border-radius:12px;padding:14px 16px;
+  display:flex;flex-direction:column;gap:10px;}
+.pd-commit-box__row{display:flex;justify-content:space-between;align-items:center;font-size:.88rem;color:#6B7280;}
+.pd-commit-box__row strong{color:#0A1628;font-size:1rem;}
+.pd-commit-box__row--accent{color:#0A1628;padding-top:6px;border-top:1px dashed rgba(10,22,40,.12);}
+.pd-commit-box__row--accent strong{color:#C9A84C;font-size:1.15rem;}
+.pd-commit-box__hint{margin:0;font-size:.78rem;line-height:1.55;color:#6B7280;}
+@media(max-width:640px){.pd-intent-grid{grid-template-columns:1fr;}}
 /* ── SUCCESS ── */
 .pd-success{padding:44px 30px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:14px;
   animation:pd-fadeIn .4s ease;}

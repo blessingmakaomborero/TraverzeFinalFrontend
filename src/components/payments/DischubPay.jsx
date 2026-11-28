@@ -17,27 +17,59 @@ const OFFLINE = ['Bank Transfer', 'Cash / Office'];
  * Dischub checkout for a booking balance.
  * Non-redirect stays on this page. Redirect sends the customer to Dischub and back.
  */
-export default function DischubPay({ booking, authFetch, onSuccess, onCancel, defaultPhone = '' }) {
-  const max = parseFloat(booking.balance) || 0;
+export default function DischubPay({
+  booking,
+  authFetch,
+  onSuccess,
+  onCancel,
+  defaultPhone = '',
+  fixedAmount,
+  preferredMethod,
+  lead,
+  offlineOnly = false,
+}) {
+  const balanceMax = parseFloat(booking.balance) || 0;
+  const locked = fixedAmount != null && Number.isFinite(parseFloat(fixedAmount));
+  const max = locked ? parseFloat(fixedAmount) : balanceMax;
   const currency = booking.currency || 'USD';
   const [methods, setMethods] = useState(FALLBACK_METHODS);
   const [businessName, setBusinessName] = useState('Eliways Solutions');
-  const [method, setMethod] = useState('ecocash');
+  const [method, setMethod] = useState(preferredMethod || 'ecocash');
   const [form, setForm] = useState({
     amount: max > 0 ? String(max) : '',
     sender: defaultPhone,
     ecocashNumber: defaultPhone,
     omariNumber: '',
     otp: '',
-    offlineMethod: OFFLINE[0],
+    offlineMethod: preferredMethod === 'cash' || preferredMethod === 'Cash / Office'
+      ? 'Cash / Office'
+      : OFFLINE[0],
     reference: '',
     notes: '',
   });
-  const [phase, setPhase] = useState('form');
+  const [phase, setPhase] = useState(offlineOnly ? 'form' : 'form');
   const [order, setOrder] = useState(null);
   const [msg, setMsg] = useState('');
   const [tone, setTone] = useState('');
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (!preferredMethod) return;
+    const map = {
+      ecocash: 'ecocash',
+      innbucks: 'innbucks',
+      omari: 'omari',
+      zimswitch: 'zimswitch',
+      dischub: 'redirect',
+      redirect: 'redirect',
+    };
+    if (map[preferredMethod]) setMethod(map[preferredMethod]);
+  }, [preferredMethod]);
+
+  useEffect(() => {
+    if (!locked) return;
+    setForm((prev) => ({ ...prev, amount: String(max) }));
+  }, [locked, max]);
 
   useEffect(() => {
     let cancelled = false;
@@ -220,13 +252,17 @@ export default function DischubPay({ booking, authFetch, onSuccess, onCancel, de
     <div className="dh-pay">
       <h3 className="dh-pay__title">Pay {booking.bookingRef} · {businessName}</h3>
       <p className="dh-pay__lead">
-        Pay the balance with EcoCash, InnBucks, O&apos;mari, or Zimswitch on this page.
-        {' '}All methods on Dischub opens their checkout
-        {selected?.mode === 'test' && method === 'redirect' ? ' in test mode' : ''}.
-        The booking updates only after Dischub reports success.
+        {lead || (
+          <>
+            Pay the balance with EcoCash, InnBucks, O&apos;mari, or Zimswitch on this page.
+            {' '}All methods on Dischub opens their checkout
+            {selected?.mode === 'test' && method === 'redirect' ? ' in test mode' : ''}.
+            The booking updates only after Dischub reports success.
+          </>
+        )}
       </p>
 
-      {phase === 'form' && (
+      {phase === 'form' && !offlineOnly && (
         <>
           <div className="dh-methods" role="radiogroup" aria-label="Payment method">
             {methods.map((item) => (
@@ -247,7 +283,13 @@ export default function DischubPay({ booking, authFetch, onSuccess, onCancel, de
             <div>
               <label htmlFor="dh-amount">Amount ({currency})</label>
               <input id="dh-amount" name="amount" type="number" min="0.01" max={max || undefined} step="0.01"
-                className={formInput} value={form.amount} onChange={setField} />
+                className={formInput} value={form.amount} onChange={setField}
+                readOnly={locked} aria-readonly={locked ? 'true' : undefined} />
+              {locked && (
+                <p className="dh-pay__lead" style={{ marginTop: 6 }}>
+                  Commitment fee locked at {currency} {Number(max).toFixed(2)} (20–35% of package total).
+                </p>
+              )}
             </div>
             <div>
               <label htmlFor="dh-sender">Your mobile number</label>
