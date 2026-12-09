@@ -80,7 +80,7 @@
   box-shadow:0 6px 16px rgba(13,71,161,.22);width:fit-content;margin-top:4px;}
 .bl-featured__link:hover{background:#2AA7FF;}
 /* ── BLOG GRID ── */
-.bl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:24px;}
+.bl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:24px;}
 /* ── BLOG CARD ── */
 .bl-card{background:var(--bl-white);border-radius:var(--bl-radius-lg);overflow:hidden;
   border:1px solid var(--bl-border);box-shadow:var(--bl-shadow);transition:var(--bl-tr);

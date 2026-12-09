@@ -3,13 +3,11 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@apollo/client';
 import { HERO } from '../../../../utils/Queries';
 import { BACKEND_URL } from '../../../../customHooks/helper';
-import heroVideo from '../../../../assets/about1.mp4';
-import heroBg from '../../../../assets/building5.jpg';
+import heroVideoFile from '../../../../assets/about1.mp4';
+import heroBg from '../../../../assets/destinations/victoria-falls.jpg';
 import './hero.css';
 
-const isVideoUrl = (url = '') =>
-  /\.(mp4|webm|ogg)(\?|$)/i.test(url) ||
-  (url.includes('/uploads/') && /\.mp4/i.test(url));
+const isVideoUrl = (url = '') => /\.(mp4|webm|ogg|mov|m4v)(\?|$)/i.test(url);
 
 const TABS = [
   { id: 'packages', label: 'Packages' },
@@ -36,7 +34,7 @@ const HeroSection = () => {
   const initialTab = ['packages', 'flights', 'enquire'].includes(params.get('tab'))
     ? params.get('tab')
     : 'packages';
-  const [videoError, setVideoError] = useState(false);
+  const [failedSrc, setFailedSrc] = useState('');
   const [tab, setTab] = useState(initialTab);
   const [form, setForm] = useState({
     from: 'Harare',
@@ -46,20 +44,28 @@ const HeroSection = () => {
   });
   const [dateError, setDateError] = useState('');
 
-  let videoSrc = heroVideo;
+  let cmsVideo = '';
   let posterSrc = heroBg;
-  let useImageOnly = false;
 
   if (data?.herovideos?.data?.length > 0) {
     const hv = data.herovideos.data[0].attributes;
-    const mediaUrl = hv.hero?.data?.attributes?.url
-      ? `${BACKEND_URL}${hv.hero.data.attributes.url}`
-      : null;
+    const rawUrl = hv.hero?.data?.attributes?.url || '';
+    const mediaUrl = rawUrl
+      ? (rawUrl.startsWith('http') ? rawUrl : `${BACKEND_URL}${rawUrl}`)
+      : '';
 
-    if (mediaUrl && isVideoUrl(mediaUrl) && !videoError) {
-      videoSrc = mediaUrl;
+    if (mediaUrl && isVideoUrl(mediaUrl)) {
+      cmsVideo = mediaUrl;
+    } else if (mediaUrl) {
+      posterSrc = mediaUrl;
     }
   }
+
+  // Strapi upload wins. The bundled clip plays until one is published.
+  let videoSrc = '';
+  if (cmsVideo && failedSrc !== cmsVideo) videoSrc = cmsVideo;
+  else if (failedSrc !== heroVideoFile) videoSrc = heroVideoFile;
+  const useImageOnly = !videoSrc;
 
   const destLabel =
     tab === 'flights' ? 'Flying to' :
@@ -101,11 +107,11 @@ const HeroSection = () => {
   return (
     <section className="hero" lang="en-GB">
       <div className="hero__bg">
-        {useImageOnly || videoError ? (
+        {useImageOnly ? (
           <img
             className="hero__video"
             src={posterSrc}
-            alt="Sisonke Travels — journeys from Harare"
+            alt="Victoria Falls, seen from the air"
           />
         ) : (
           <video
@@ -115,7 +121,7 @@ const HeroSection = () => {
             loop
             playsInline
             src={videoSrc}
-            onError={() => setVideoError(true)}
+            onError={(e) => setFailedSrc(e.currentTarget.currentSrc || videoSrc)}
             poster={posterSrc}
             aria-describedby="hero-video-summary"
           />

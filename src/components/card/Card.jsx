@@ -4,7 +4,7 @@ import { IoMdAirplane } from 'react-icons/io';
 import { IoLocationSharp } from 'react-icons/io5';
 import { FaUtensils, FaUsers } from 'react-icons/fa';
 import { BsClockFill } from 'react-icons/bs';
-import fallbackImg from '../../assets/building3.jpg';
+import fallbackImg from '../../assets/destinations/victoria-falls.jpg';
 import styles from './Card.module.scss';
 
 const Card = ({ info = {}, showInfo = { cost: true }, secondClass }) => {

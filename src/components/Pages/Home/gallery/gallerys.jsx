@@ -5,14 +5,14 @@ import { BACKEND_URL } from '../../../../customHooks/helper';
 import './gallery-luxury.css';
 
 // Use available local assets as destination showcase
-import img1 from '../../../../assets/building1.jpg';
-import img2 from '../../../../assets/building2.jpg';
-import img3 from '../../../../assets/building3.jpg';
-import img4 from '../../../../assets/building5.jpg';
-import img5 from '../../../../assets/building6.jpg';
-import img6 from '../../../../assets/building7.jpg';
-import img7 from '../../../../assets/dest-1.jpg';
-import img8 from '../../../../assets/s.jpg';
+import img1 from '../../../../assets/destinations/victoria-falls.jpg';
+import img2 from '../../../../assets/destinations/cape-town.jpg';
+import img3 from '../../../../assets/destinations/zanzibar.jpg';
+import img4 from '../../../../assets/destinations/dubai.jpg';
+import img5 from '../../../../assets/destinations/masai-mara.jpg';
+import img6 from '../../../../assets/destinations/maldives.jpg';
+import img7 from '../../../../assets/destinations/mauritius.jpg';
+import img8 from '../../../../assets/destinations/bali.jpg';
 
 const DESTINATIONS_QUERY = gql`
   query HomeDestinations {
@@ -66,7 +66,7 @@ const GalleryItem = ({ img, label, span }) => (
     to={`/Holiday_Packages?destination=${encodeURIComponent(label)}`}
     aria-label={`Holiday packages for ${label}`}
   >
-    <img src={img} alt="" loading="lazy" />
+    <img src={img} alt={label} loading="lazy" />
     <div className="gallery-item__overlay">
       <span className="gallery-item__label">
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">

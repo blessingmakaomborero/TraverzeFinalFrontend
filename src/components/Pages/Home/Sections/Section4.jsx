@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import img from '../../../../assets/building4.jpg';
+import img from '../../../../assets/destinations/dubai.jpg';
 import './section4.css';
 
 const STATS = [
@@ -113,7 +113,7 @@ const Section4 = () => (
       {/* Below: balanced image + stats */}
       <div className="s4__stats-col">
         <div className="s4__img-wrap">
-          <img src={img} alt="Sisonke Travels office and destinations" />
+          <img src={img} alt="The Burj Khalifa and Dubai waterfront" />
           <div className="s4__img-overlay" />
         </div>
         <div className="s4__stats-grid">

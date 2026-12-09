@@ -126,5 +126,7 @@
   cursor:pointer;transition:var(--ab-tr);text-decoration:none;}
 .ab-cta__btn-secondary:hover{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.60);}
 @media(max-width:1024px){.ab-story{grid-template-columns:1fr;gap:36px;}.ab-vm-grid{grid-template-columns:1fr;}}
-@media(max-width:768px){.ab-hero__content{padding:0 24px 42px;}.ab-section{padding:48px 20px;}
-  .ab-stats{padding:22px 20px;}.ab-cta{padding:48px 24px;}.ab-story__badge{bottom:-8px;right:10px;}}
+@media(max-width:768px){.ab-hero__content{padding:0 20px 42px;}.ab-section{padding:48px 16px;}
+  .ab-stats{padding:22px 16px;}.ab-cta{padding:48px 16px;}.ab-story__badge{bottom:10px;right:10px;}
+  .ab-story__img-wrap img{height:240px;}
+  .ab-cta__btn-primary,.ab-cta__btn-secondary{width:100%;justify-content:center;}}

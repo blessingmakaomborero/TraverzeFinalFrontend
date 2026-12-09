@@ -12,7 +12,7 @@ import ServiceEnquiryForm from './ServiceEnquiryForm';
 import FlightEnquiryForm from '../forms/FlightEnquiryForm';
 import InsuranceCmsPlans from './InsuranceCmsPlans';
 import './servicesingle.css';
-import fallbackImg from '../../assets/building3.jpg';
+import fallbackImg from '../../assets/destinations/maldives.jpg';
 
 const isFlightService = (title = '') => /flight/i.test(title);
 const isHolidayService = (title = '', slug = '') => /holiday|package/i.test(`${title} ${slug}`);

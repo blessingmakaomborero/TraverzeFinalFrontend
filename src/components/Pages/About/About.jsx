@@ -5,6 +5,7 @@ import Footer from '../Home/Sections/Footer';
 import Year from '../Home/Sections/year';
 import { navlinks } from '../../../data/travigodata';
 import './about-luxury.css';
+import storyImg from '../../../assets/destinations/masai-mara.jpg';
 
 import {
   FaAward, FaUsers, FaGlobe, FaStar, FaShieldAlt,
@@ -129,8 +130,8 @@ export default function About() {
             </div>
             <div className="ab-story__img-wrap">
               <img
-                src="https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?w=800&q=80"
-                alt="Travel consultants at work"
+                src={storyImg}
+                alt="Elephants crossing the bush on a safari"
               />
               <div className="ab-story__badge">
                 <div className="ab-story__badge-num">20</div>

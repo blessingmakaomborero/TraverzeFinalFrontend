@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import './section2.css';
-import img from '../../../../assets/building2.jpg';
+import img from '../../../../assets/destinations/cape-town.jpg';
 
 const PILLARS = [
   {
@@ -29,7 +29,7 @@ const Section2 = () => (
     <div className="s2__inner">
       {/* 1. Image + badge */}
       <div className="s2__media">
-        <img src={img} alt="Sisonke Travels offices" className="s2__img" />
+        <img src={img} alt="Table Mountain above the Cape Town waterfront" className="s2__img" />
         <div className="s2__badge" aria-hidden="true">
           <span className="s2__badge-num">20+</span>
           <span className="s2__badge-text">Years of<br />Excellence</span>

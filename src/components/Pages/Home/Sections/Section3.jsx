@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { useQuery, gql } from '@apollo/client';
 import { BACKEND_URL } from '../../../../customHooks/helper';
 import './section3.css';
-import fallbackImg from '../../../../assets/building3.jpg';
+import fallbackImg from '../../../../assets/destinations/victoria-falls.jpg';
 
 const PACKAGES_QUERY = gql`
   query GetFeaturedPackages {

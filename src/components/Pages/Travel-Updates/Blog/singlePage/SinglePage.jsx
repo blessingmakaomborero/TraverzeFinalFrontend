@@ -8,7 +8,7 @@ import Year from '../../../Home/Sections/year';
 import { BACKEND_URL } from '../../../../../customHooks/helper';
 import { BLOG, BLOG_BY_SLUG } from '../../../../../utils/Queries';
 import { isNumericId } from '../../../../../utils/slugParam';
-import fallbackImg from '../../../../../assets/building3.jpg';
+import fallbackImg from '../../../../../assets/destinations/mauritius.jpg';
 import './singlepage.css';
 
 function fmtDate(iso) {
