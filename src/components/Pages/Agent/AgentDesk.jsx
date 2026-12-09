@@ -4,9 +4,10 @@ import { useAuth } from '../../../context/AuthContext';
 import { BACKEND_URL } from '../../../customHooks/helper';
 import './agent-desk.css';
 import { formInput, formSelect, formTextarea, formCheckbox } from '../../forms/formClasses';
+import { LiveChatBell } from '../Home/support_chat/AgentInbox';
 
 /** Ops-only chrome — public luxury Navbar is hidden on /agent/desk (fixed/light contrast clash). */
-function DeskOpsBar({ email, onRefresh, busy }) {
+function DeskOpsBar({ email, onRefresh, busy, extra }) {
   return (
     <header className="ad-opsbar" role="banner">
       <div className="ad-opsbar__brand">
@@ -30,6 +31,7 @@ function DeskOpsBar({ email, onRefresh, busy }) {
               Refresh
             </button>
           )}
+          {extra}
         </nav>
       </div>
     </header>
@@ -340,6 +342,7 @@ export default function AgentDesk() {
         email={user?.email}
         busy={busy}
         onRefresh={() => run('Refreshed', async () => { await refreshFlights(); await refreshBoard(); })}
+        extra={jwt ? <LiveChatBell jwt={jwt} /> : null}
       />
       <div className="ad-shell">
         <header className="ad-top">

@@ -1,10 +1,19 @@
 import React, {
   useState, useRef, useEffect, useCallback, useMemo,
 } from 'react';
-import axios from 'axios';
-import { ChatEngineWrapper, Socket, ChatFeed } from 'react-chat-engine';
 import { BACKEND_URL } from '../../../../../customHooks/helper';
 import { useAuth } from '../../../../../context/AuthContext';
+import {
+  clearCustomerSession,
+  endLiveChat,
+  getLiveSession,
+  loadCustomerSession,
+  markCustomerRead,
+  saveCustomerSession,
+  sendCustomerMessage,
+  shareLiveEmail,
+  startLiveChat,
+} from '../liveChatClient';
 import './chat.css';
 
 import {
@@ -16,11 +25,6 @@ import { MdFlightTakeoff, MdSupportAgent } from 'react-icons/md';
 import { LoadingOutlined } from '@ant-design/icons';
 
 /* ── constants ── */
-const CE_PROJECT_ID  = process.env.REACT_APP_CE_PROJECT_ID;
-/** Private keys must not ship in the browser — live CE handoff is disabled without a server proxy. */
-const CE_PRIVATE_KEY = null;
-const AGENT_USERNAME = 'makomborero'; // ChatEngine.io agent username
-const LIVE_CHAT_AVAILABLE = Boolean(CE_PROJECT_ID && CE_PRIVATE_KEY);
 
 function escapeHtml(value) {
   return String(value)
@@ -58,22 +62,22 @@ const shouldEscalate = (text) =>
 /* ── initial AI message ── */
 const INIT_MSG = {
   id: 0, role: 'bot', time: fmtTime(),
-  text: "Hello — I'm **Tara** at **Sisonke Travels**.\n\nAsk me about packages, flight estimates, payments, or your own bookings once you're signed in.",
-  chips: ['Show me packages', 'Flight prices', 'How do I pay?', 'My bookings'],
+  text: "Hello — I'm **Tara** at **Sisonke Travels**.\n\nI can book a trip in this chat: destination, dates, travellers, then an enquiry or a booking. I can also check prices and, once you're signed in, your own trips.",
+  chips: ['Book a trip', 'Show me packages', 'Flight prices', 'My bookings'],
 };
 
 /* ═══════════════════════════════════════════════════════════
    MAIN COMPONENT
 ═══════════════════════════════════════════════════════════ */
 const STARTERS = [
-  'Weekend in Victoria Falls',
-  'Safari packages',
+  'Book a trip',
+  'Show me packages',
   'Flight prices',
   'How do I pay?',
 ];
 
 export default function TravelChat() {
-  const { jwt, user, isLoggedIn } = useAuth();
+  const { jwt, user, isLoggedIn, loginFromBooking } = useAuth();
   /* window state */
   const [open,    setOpen]    = useState(false);
   const [started, setStarted] = useState(false);
@@ -87,13 +91,22 @@ export default function TravelChat() {
   /* mode: 'ai' | 'escalating' | 'live' */
   const [mode, setMode] = useState('ai');
 
-  /* live chat (ChatEngine) state */
-  const [liveEmail,  setLiveEmail]  = useState('');
-  const [liveUser,   setLiveUser]   = useState(null);
-  const [liveChat,   setLiveChat]   = useState(null);
-  const [ceLoading,  setCeLoading]  = useState(false);
-  const [ceError,    setCeError]    = useState('');
-  const [showLiveChat, setShowLiveChat] = useState(false);
+  /* live chat — Sisonke consultant session */
+  const [liveEmail, setLiveEmail] = useState('');
+  const [liveSession, setLiveSession] = useState(null);
+  const [liveMessages, setLiveMessages] = useState([]);
+  const [liveMeta, setLiveMeta] = useState(null);
+  const [liveDraft, setLiveDraft] = useState('');
+  const [liveSending, setLiveSending] = useState(false);
+  const [ceLoading, setCeLoading] = useState(false);
+  const [ceError, setCeError] = useState('');
+  const [armLive, setArmLive] = useState(false);
+  const [savingEmail, setSavingEmail] = useState(false);
+  const [confirmEnd, setConfirmEnd] = useState(false);
+  const [endingChat, setEndingChat] = useState(false);
+  const liveReadRef = useRef(false);
+  const bookingDraftRef = useRef(null);
+  const connectingRef = useRef(false);
 
   const bottomRef   = useRef(null);
   const textareaRef = useRef(null);
@@ -102,20 +115,44 @@ export default function TravelChat() {
   /* scroll to bottom */
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages, aiLoading]);
+  }, [messages, aiLoading, liveMessages]);
+
+  useEffect(() => {
+    if (user?.email) setLiveEmail((prev) => prev || user.email);
+  }, [user]);
 
   /* clear unread on open */
   useEffect(() => {
     if (open) setUnread(0);
   }, [open]);
 
-  /* show live chat feed 600ms after CE connection established */
+  /* resume a chat started earlier in this browser */
   useEffect(() => {
-    if (liveUser && liveChat) {
-      const t = setTimeout(() => setShowLiveChat(true), 600);
-      return () => clearTimeout(t);
-    }
-  }, [liveUser, liveChat]);
+    const saved = loadCustomerSession();
+    if (!saved) return undefined;
+    let cancel = false;
+    (async () => {
+      try {
+        const data = await getLiveSession(saved);
+        if (cancel) return;
+        setLiveSession(saved);
+        setLiveMeta(data.chat);
+        setLiveMessages(data.messages || []);
+        setLiveEmail(saved.email || data.chat?.customerEmail || '');
+        if (data.chat?.status !== 'closed') {
+          setStarted(true);
+          setMode('live');
+          if ((data.chat?.unreadForCustomer || 0) > 0) setUnread(data.chat.unreadForCustomer);
+        }
+      } catch {
+        if (!cancel) {
+          clearCustomerSession();
+          setLiveSession(null);
+        }
+      }
+    })();
+    return () => { cancel = true; };
+  }, []);
 
   /* ── AI: send message ── */
   const sendAI = useCallback(async (text) => {
@@ -134,10 +171,10 @@ export default function TravelChat() {
       const eid = ++msgIdRef.current;
       setMessages(prev => [...prev, {
         id: eid, role: 'bot', time: fmtTime(),
-        text: "I'll connect you with one of our **live consultants** right away! 🧑‍💼\n\nPlease enter your email below to start your live chat.",
+        text: "I'll connect you with a **live consultant** now. You can chat as a guest.",
         chips: [],
       }]);
-      setMode('escalating');
+      setArmLive(true);
       return;
     }
 
@@ -153,10 +190,21 @@ export default function TravelChat() {
           message: msg,
           name: /^[A-Za-z]{2,30}$/.test(givenName) ? givenName : '',
           history: messages.slice(-8).map(m => ({ role: m.role, text: m.text })),
+          draft: bookingDraftRef.current,
         }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data?.error?.message || 'No response');
+      if (Object.prototype.hasOwnProperty.call(data, 'draft')) {
+        bookingDraftRef.current = data.draft;
+      }
+      if (data.auth?.jwt) {
+        loginFromBooking(data.auth.jwt, {
+          id: data.auth.id,
+          email: data.auth.email,
+          username: data.auth.username,
+        });
+      }
 
       const botId = ++msgIdRef.current;
       setMessages(prev => [...prev, {
@@ -166,7 +214,7 @@ export default function TravelChat() {
 
       /* auto-escalate if AI recommends it */
       if (data.intent === 'human') {
-        setTimeout(() => setMode('escalating'), 800);
+        setTimeout(() => setArmLive(true), 800);
       }
     } catch {
       const eid = ++msgIdRef.current;
@@ -178,7 +226,7 @@ export default function TravelChat() {
     } finally {
       setAiLoading(false);
     }
-  }, [input, aiLoading, messages, jwt, user]);
+  }, [input, aiLoading, messages, jwt, user, loginFromBooking]);
 
   const handleKeyDown = e => {
     if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendAI(); }
@@ -196,89 +244,161 @@ export default function TravelChat() {
   const clearChat = () => {
     setMessages([{ ...INIT_MSG, id: ++msgIdRef.current, time: fmtTime() }]);
     setMode('ai');
-    setLiveUser(null);
-    setLiveChat(null);
-    setShowLiveChat(false);
     setCeError('');
+    bookingDraftRef.current = null;
   };
 
-  /* ── LIVE: create ChatEngine user + chat ── */
-  const connectLive = async (e) => {
-    e.preventDefault();
-    if (!liveEmail.trim()) return;
-    if (!LIVE_CHAT_AVAILABLE) {
-      setCeError(
-        'Live chat is temporarily unavailable. Email enquiries@sisonketravels.co.zw or WhatsApp +263 719 239 230 — or keep chatting with Tara.'
-      );
-      return;
-    }
+  const applyLive = (session, data) => {
+    setLiveSession(session);
+    setLiveMeta(data.chat);
+    setLiveMessages(data.messages || []);
+    setMode('live');
+    setStarted(true);
+  };
+
+  /* ── LIVE: open a consultant chat. Email is optional. ── */
+  const connectLive = async (event) => {
+    event?.preventDefault?.();
+    if (connectingRef.current) return;
+    connectingRef.current = true;
+    setStarted(true);
+    setOpen(true);
+    setMode('escalating');
     setCeLoading(true);
     setCeError('');
+    const typed = event ? liveEmail.trim() : '';
+    const email = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(typed) ? typed : '';
 
     try {
-      /* 1. create / get user */
-      const userRes = await axios.put(
-        'https://api.chatengine.io/users/',
-        { username: liveEmail, email: liveEmail, secret: liveEmail },
-        { headers: { 'Private-Key': CE_PRIVATE_KEY } }
-      );
-      const user = userRes.data;
-
-      /* 2. create / get direct chat with agent */
-      const chatRes = await axios.put(
-        'https://api.chatengine.io/chats/',
-        { usernames: [liveEmail, AGENT_USERNAME], is_direct_chat: true },
-        {
-          headers: {
-            'Project-ID': CE_PROJECT_ID,
-            'User-Name':  liveEmail,
-            'User-Secret': liveEmail,
-          },
+      const saved = loadCustomerSession();
+      if (saved?.publicId && saved?.token) {
+        try {
+          const existing = await getLiveSession(saved);
+          if (existing.chat?.status !== 'closed') {
+            applyLive(saved, existing);
+            return;
+          }
+        } catch {
+          clearCustomerSession();
         }
-      );
-      const chat = chatRes.data;
-
-      setLiveUser(user);
-      setLiveChat(chat);
-      setMode('live');
-
-      /* add handoff notice to AI transcript */
-      const hid = ++msgIdRef.current;
-      setMessages(prev => [...prev, {
-        id: hid, role: 'bot', time: fmtTime(),
-        text: `✅ You're now connected to a **live consultant**. A Sisonke Travels agent will respond shortly!\n\n_Your AI conversation history is available above for context._`,
-        chips: [],
-      }]);
-    } catch (err) {
-      const status = err?.response?.status;
-      const detail = err?.response?.data
-        ? JSON.stringify(err.response.data).slice(0, 120)
-        : err?.message || 'unknown error';
-
-      console.error('ChatEngine connect error:', status, detail);
-
-      /* ── FALLBACK: if CE is unreachable, give direct contact instead ── */
-      if (!err?.response || err?.code === 'ERR_NETWORK' || err?.message?.includes('Network')) {
-        setMode('ai');
-        const fid = ++msgIdRef.current;
-        setMessages(prev => [...prev, {
-          id: fid, role: 'bot', time: fmtTime(),
-          text: `I'm unable to connect to the live chat service right now.\n\nPlease reach a consultant directly:\n\n📞 **+263 719 239 230** (Call/WhatsApp)\n📧 **enquiries@sisonketravels.co.zw**\n\nOr send an enquiry and the office will reply.`,
-          chips: ['Submit enquiry', 'WhatsApp us', 'Back to AI'],
-        }]);
-      } else {
-        setCeError(
-          status === 401 || status === 403
-            ? 'Authentication failed. Please call +263 719 239 230.'
-            : status === 404
-            ? 'Agent not available right now. Please try again shortly.'
-            : `Connection failed (${status || 'network error'}). Please try again or call +263 719 239 230.`
-        );
       }
+
+      const givenName = (user?.username || '').split(/[.\s@]/)[0];
+      const data = await startLiveChat({
+        email,
+        name: /^[A-Za-z]{2,30}$/.test(givenName) ? givenName : '',
+        transcript: messages.slice(-6).map((m) => ({ role: m.role, text: m.text })),
+        jwt,
+      });
+      const session = {
+        publicId: data.publicId,
+        token: data.token,
+        email: data.chat?.customerEmail || email,
+      };
+      saveCustomerSession(session);
+      applyLive(session, data);
+    } catch (err) {
+      setMode('escalating');
+      setCeError(err.message || 'Live chat could not start. Call +263 719 239 230 or try again.');
     } finally {
+      connectingRef.current = false;
       setCeLoading(false);
     }
   };
+
+  useEffect(() => {
+    if (!armLive) return;
+    setArmLive(false);
+    connectLive();
+  }, [armLive]);
+
+  const saveFollowUpEmail = async (event) => {
+    event.preventDefault();
+    if (!liveSession || savingEmail) return;
+    setSavingEmail(true);
+    setCeError('');
+    try {
+      const data = await shareLiveEmail({ ...liveSession, email: liveEmail.trim() });
+      setLiveMeta(data.chat);
+      saveCustomerSession({ ...liveSession, email: data.chat?.customerEmail || liveEmail.trim() });
+    } catch (err) {
+      setCeError(err.message || 'That email was not saved.');
+    } finally {
+      setSavingEmail(false);
+    }
+  };
+
+  const endLive = async () => {
+    if (!liveSession || endingChat) return;
+    setEndingChat(true);
+    setCeError('');
+    try {
+      const data = await endLiveChat(liveSession);
+      setLiveMeta(data.chat);
+      setLiveMessages(data.messages || []);
+      setConfirmEnd(false);
+    } catch (err) {
+      setCeError(err.message || 'The chat could not be ended.');
+    } finally {
+      setEndingChat(false);
+    }
+  };
+
+  const sendLive = async (e) => {
+    e?.preventDefault();
+    const text = liveDraft.trim();
+    if (!text || !liveSession || liveSending || liveMeta?.status === 'closed') return;
+    setLiveSending(true);
+    setCeError('');
+    try {
+      const data = await sendCustomerMessage({ ...liveSession, text });
+      setLiveDraft('');
+      setLiveMessages((prev) => [...prev, data.message]);
+      if (data.chat) setLiveMeta(data.chat);
+    } catch (err) {
+      setCeError(err.message || 'Message was not sent.');
+    } finally {
+      setLiveSending(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!liveSession?.publicId || !liveSession?.token) return undefined;
+    let cancel = false;
+    const tick = async () => {
+      try {
+        const data = await getLiveSession(liveSession);
+        if (cancel) return;
+        setLiveMeta(data.chat);
+        setLiveMessages((prev) => {
+          const next = data.messages || [];
+          if (prev.length === next.length && prev.every((item, index) => item.id === next[index].id && item.body === next[index].body)) {
+            return prev;
+          }
+          return next;
+        });
+        setCeError((prev) => (prev === 'Reconnecting to the consultant…' ? '' : prev));
+        const unreadCount = data.chat?.unreadForCustomer || 0;
+        if (!open || mode !== 'live') {
+          if (unreadCount > 0) setUnread(unreadCount);
+        } else if (unreadCount > 0 && !liveReadRef.current) {
+          liveReadRef.current = true;
+          markCustomerRead(liveSession).then(() => { liveReadRef.current = false; }).catch(() => { liveReadRef.current = false; });
+          setUnread(0);
+        }
+      } catch (err) {
+        if (!cancel && err.status !== 401) {
+          setCeError('Reconnecting to the consultant…');
+        }
+      }
+    };
+    tick();
+    const id = setInterval(tick, 2500);
+    return () => {
+      cancel = true;
+      clearInterval(id);
+    };
+  }, [liveSession, open, mode]);
 
   const activeChips = useMemo(() => {
     const lastBot = [...messages].reverse().find(m => m.role === 'bot');
@@ -293,9 +413,13 @@ export default function TravelChat() {
     : 'Tara · AI Assistant';
 
   const headerStatus = mode === 'live'
-    ? 'Connected · Agent online'
+    ? (liveMeta?.status === 'active'
+      ? 'Consultant is here'
+      : liveMeta?.status === 'closed'
+      ? 'Chat closed'
+      : 'Waiting for a consultant')
     : mode === 'escalating'
-    ? 'Please enter your email'
+    ? 'Connecting you now'
     : isLoggedIn
     ? 'Online · Can see your trips'
     : 'Online · Responds instantly';
@@ -333,7 +457,7 @@ export default function TravelChat() {
             <div className="tc-header__name">{headerLabel}</div>
             <div className="tc-header__status">
               <span className={`tc-header__dot${mode === 'live' ? ' tc-header__dot--live' : ''}`} />
-              {headerStatus}
+              <span className="tc-header__status-text">{headerStatus}</span>
             </div>
           </div>
           <div className="tc-header__actions">
@@ -351,14 +475,16 @@ export default function TravelChat() {
               <button
                 className="tc-header__btn tc-header__btn--agent"
                 title="Connect to live agent"
-                onClick={() => setMode('escalating')}
+                onClick={() => setArmLive(true)}
               >
                 <FaUserTie style={{ fontSize:'0.75rem' }} />
               </button>
             )}
-            <button className="tc-header__btn" onClick={clearChat} title="New conversation">
-              <FaTrash style={{ fontSize:'0.72rem' }} />
-            </button>
+            {mode !== 'live' && (
+              <button className="tc-header__btn" onClick={clearChat} title="New conversation">
+                <FaTrash style={{ fontSize:'0.72rem' }} />
+              </button>
+            )}
             <button className="tc-header__btn" onClick={() => setOpen(false)} title="Close">
               <FaTimes />
             </button>
@@ -371,7 +497,7 @@ export default function TravelChat() {
             <div className="tc-welcome__icon">✈️</div>
             <div className="tc-welcome__title">Plan Your Perfect Trip</div>
             <p className="tc-welcome__sub">
-              Tara looks up live packages and flight estimates
+              Tara can book a trip in this chat, and look up packages and flight estimates
               {isLoggedIn ? ', and the bookings on your account' : ''}.
               A consultant is one tap away.
             </p>
@@ -388,7 +514,7 @@ export default function TravelChat() {
               </button>
               <button
                 className="tc-welcome__start tc-welcome__start--agent"
-                onClick={() => { setStarted(true); setMode('escalating'); }}
+                onClick={() => setArmLive(true)}
               >
                 <MdSupportAgent /> Live Agent
               </button>
@@ -403,7 +529,7 @@ export default function TravelChat() {
               {messages.map(msg => (
                 <div key={msg.id} className={`tc-msg tc-msg--${msg.role}`}>
                   {msg.role === 'bot' && <div className="tc-msg__avatar">T</div>}
-                  <div>
+                  <div className="tc-msg__body">
                     <div
                       className="tc-msg__bubble"
                       dangerouslySetInnerHTML={{ __html: renderMarkdown(msg.text) }}
@@ -450,7 +576,7 @@ export default function TravelChat() {
 
             <div className="tc-footer">
               <FaHeart style={{ fontSize:'0.6rem' }} />
-              AI · <span style={{ cursor:'pointer', textDecoration:'underline' }} onClick={() => setMode('escalating')}>Switch to live agent</span>
+              AI · <span style={{ cursor:'pointer', textDecoration:'underline' }} onClick={() => setArmLive(true)}>Switch to live agent</span>
             </div>
           </>
         )}
@@ -461,27 +587,35 @@ export default function TravelChat() {
             <div className="tc-escalate__icon"><MdSupportAgent /></div>
             <h3 className="tc-escalate__title">Connect to a Live Consultant</h3>
             <p className="tc-escalate__sub">
-              Enter your email to start a live chat with a Sisonke consultant.
+              {ceLoading
+                ? 'Connecting you now. No email is required.'
+                : 'Chat as a guest. Add an email only if you want a follow-up.'}
             </p>
-            <form onSubmit={connectLive} className="tc-escalate__form">
-              <input
-                type="email"
-                placeholder="your@email.com"
-                value={liveEmail}
-                onChange={e => { setLiveEmail(e.target.value); setCeError(''); }}
-                required
-                className="tc-escalate__input"
-              />
-              <button
-                type="submit"
-                className="tc-escalate__btn"
-                disabled={ceLoading || !liveEmail.trim()}
-              >
-                {ceLoading
-                  ? <LoadingOutlined style={{ fontSize:16, color:'#C9A84C' }} />
-                  : <><MdSupportAgent /> Start Live Chat</>}
-              </button>
-            </form>
+            {ceLoading ? (
+              <div className="tc-live-connecting">
+                <LoadingOutlined style={{ fontSize: 28, color: '#059669' }} />
+                <p>Connecting you to a consultant…</p>
+              </div>
+            ) : (
+              <form onSubmit={connectLive} className="tc-escalate__form">
+                <label className="tc-sr" htmlFor="tc-optional-email">Email for a follow-up, optional</label>
+                <input
+                  id="tc-optional-email"
+                  type="email"
+                  placeholder="Email for a follow-up (optional)"
+                  value={liveEmail}
+                  onChange={e => { setLiveEmail(e.target.value); setCeError(''); }}
+                  className="tc-escalate__input"
+                />
+                <button
+                  type="submit"
+                  className="tc-escalate__btn"
+                  disabled={ceLoading}
+                >
+                  <MdSupportAgent /> Start chat
+                </button>
+              </form>
+            )}
             {ceError && <p className="tc-escalate__error">{ceError}</p>}
 
             {/* direct contact alternatives */}
@@ -523,27 +657,98 @@ export default function TravelChat() {
           </div>
         )}
 
-        {/* ── MODE: LIVE — ChatEngine feed ── */}
+        {/* ── MODE: LIVE — consultant thread ── */}
         {started && mode === 'live' && (
           <div className="tc-live-wrap">
-            {!showLiveChat && (
-              <div className="tc-live-connecting">
-                <LoadingOutlined style={{ fontSize: 28, color: '#C9A84C' }} />
-                <p>Connecting to your consultant…</p>
+            <div className="tc-messages" role="log" aria-live="polite" aria-label="Live chat">
+              {liveMessages.length === 0 && (
+                <div className="tc-live-connecting">
+                  <LoadingOutlined style={{ fontSize: 28, color: '#059669' }} />
+                  <p>Connecting to your consultant…</p>
+                </div>
+              )}
+              {liveMessages.map((msg) => (
+                <div key={msg.id} className={`tc-msg tc-msg--${msg.sender === 'customer' ? 'user' : msg.sender === 'agent' ? 'bot' : 'system'}`}>
+                  {msg.sender === 'agent' && <div className="tc-msg__avatar">S</div>}
+                  <div className="tc-msg__body">
+                    <div className="tc-msg__bubble">{msg.body}</div>
+                    <div className="tc-msg__time">
+                      {msg.sender === 'agent' ? 'Consultant' : msg.sender === 'customer' ? 'You' : 'Sisonke'}
+                    </div>
+                  </div>
+                </div>
+              ))}
+              <div ref={bottomRef} />
+            </div>
+            {ceError && <p className="tc-escalate__error">{ceError}</p>}
+            {liveMeta?.status === 'closed' ? (
+              <div className="tc-footer">
+                <button type="button" className="tc-escalate__back" onClick={() => {
+                  clearCustomerSession();
+                  setLiveSession(null);
+                  setLiveMessages([]);
+                  setLiveMeta(null);
+                  setArmLive(true);
+                }}>
+                  Start a new chat
+                </button>
               </div>
-            )}
-            {showLiveChat && liveUser && liveChat && (
-              <ChatEngineWrapper>
-                <Socket
-                  projectID={CE_PROJECT_ID}
-                  userName={liveUser.username}
-                  userSecret={liveUser.secret || liveEmail}
-                />
-                <ChatFeed
-                  activeChat={liveChat.id}
-                  style={{ height: '100%', border: 'none' }}
-                />
-              </ChatEngineWrapper>
+            ) : (
+              <div className="tc-composer">
+                {confirmEnd ? (
+                  <div className="tc-end">
+                    <p>End this chat? The desk keeps the transcript, and you can start a new one afterwards.</p>
+                    <div className="tc-end__actions">
+                      <button type="button" className="tc-end-chat" onClick={() => setConfirmEnd(false)} disabled={endingChat}>
+                        Keep chatting
+                      </button>
+                      <button type="button" className="tc-end-chat tc-end-chat--confirm" onClick={endLive} disabled={endingChat}>
+                        {endingChat ? 'Ending…' : 'End chat'}
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                {!liveMeta?.customerEmail && (
+                  <form className="tc-guest-email" onSubmit={saveFollowUpEmail}>
+                    <label className="tc-sr" htmlFor="tc-followup-email">Email for a follow-up, optional</label>
+                    <input
+                      id="tc-followup-email"
+                      type="email"
+                      value={liveEmail}
+                      onChange={(e) => setLiveEmail(e.target.value)}
+                      placeholder="Email, optional"
+                    />
+                    <button className="tc-guest-email__btn" type="submit" disabled={savingEmail || !liveEmail.trim()}>
+                      {savingEmail ? 'Saving…' : 'Save'}
+                    </button>
+                  </form>
+                )}
+                <form className="tc-input-bar" onSubmit={sendLive}>
+                  <textarea
+                    rows={1}
+                    value={liveDraft}
+                    onChange={(e) => setLiveDraft(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && !e.shiftKey) {
+                        e.preventDefault();
+                        sendLive(e);
+                      }
+                    }}
+                    placeholder="Message your consultant…"
+                    disabled={liveSending}
+                    aria-label="Message to consultant"
+                  />
+                  <button className="tc-send" type="submit" disabled={!liveDraft.trim() || liveSending} aria-label="Send">
+                    <FaPaperPlane />
+                  </button>
+                </form>
+                <button type="button" className="tc-end-chat" onClick={() => setConfirmEnd(true)}>
+                  End chat
+                </button>
+                  </>
+                )}
+              </div>
             )}
           </div>
         )}

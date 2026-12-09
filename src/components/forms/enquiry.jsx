@@ -7,8 +7,7 @@ import '../Pages/Holiday_Packages/hotel/package-detail.css';
 import {
   FaUser, FaCalendarAlt, FaCreditCard, FaCheckCircle,
   FaArrowLeft, FaArrowRight, FaSpinner, FaTimesCircle,
-  FaTimes, FaLock, FaMobileAlt, FaUniversity,
-  FaMoneyBillWave, FaInfoCircle,
+  FaTimes, FaInfoCircle,
   FaEye, FaEyeSlash, FaShieldAlt, FaEnvelopeOpenText, FaSuitcase,
 } from 'react-icons/fa';
 import { MdHotel } from 'react-icons/md';
@@ -75,15 +74,7 @@ const ROOMS = [
   { value:'family',  label:'Family Room',  desc:'Multiple beds · 3–5 guests'},
 ];
 
-const PAYMENT_METHODS = [
-  { id:'ecocash',       icon:<FaMobileAlt />,     name:'EcoCash',            desc:'Approve the prompt on your EcoCash line.' },
-  { id:'innbucks',      icon:<FaMobileAlt />,     name:'InnBucks',           desc:'Scan the InnBucks QR on your dashboard.' },
-  { id:'omari',         icon:<FaMobileAlt />,     name:"O'mari",             desc:"Enter the O'mari OTP to confirm." },
-  { id:'zimswitch',     icon:<FaCreditCard />,    name:'Zimswitch',          desc:'Card payment in the secure on-page form.' },
-  { id:'dischub',       icon:<FaLock />,          name:'Dischub checkout',   desc:'EcoCash, InnBucks, O\'mari, or card on Dischub.' },
-  { id:'bank_transfer', icon:<FaUniversity />,    name:'Bank Transfer',      desc:'Recorded offline and confirmed by a consultant.' },
-  { id:'cash',          icon:<FaMoneyBillWave />, name:'Cash / Office',      desc:'Pay in person. Recorded on your booking.' },
-];
+const PAY_NEXT = "EcoCash, InnBucks, O'mari, or Zimswitch";
 
 const COMMIT_MIN_PCT = 0.20;
 const COMMIT_MAX_PCT = 0.35;
@@ -113,12 +104,10 @@ function stepsForIntent(intent) {
   return [
     { id: 1, label: 'Your Details', icon: <FaUser /> },
     { id: 2, label: 'Travel Dates', icon: <FaCalendarAlt /> },
-    { id: 3, label: 'Payment', icon: <FaCreditCard /> },
+    { id: 3, label: 'Commitment', icon: <FaCreditCard /> },
     { id: 4, label: 'Confirm', icon: <FaCheckCircle /> },
   ];
 }
-
-const OFFLINE_PAY_IDS = new Set(['bank_transfer', 'cash']);
 
 const BLANK = {
   intent: '',
@@ -161,7 +150,6 @@ function validateStep(step, v, isExistingUser, isLoggedIn = false, packageCost =
     if (!v.roomType)   e.roomType   = 'Please select a room type.';
   }
   if (!isEnquiry && step === 3) {
-    if (!v.paymentMethod) e.paymentMethod = 'Please choose a payment method.';
     const total = calcTotal(packageCost, v.adults, v.children);
     const bounds = commitmentBounds(total);
     const amt = roundMoney(v.commitmentAmount);
@@ -505,7 +493,6 @@ function StepDates({ v, e, onChange, packageDuration }) {
 function StepPayment({ v, e, onChange, cost }) {
   const total    = calcTotal(cost, v.adults, v.children);
   const bounds   = commitmentBounds(total);
-  const selected = PAYMENT_METHODS.find(m => m.id === v.paymentMethod);
   const commitVal = v.commitmentAmount === '' || v.commitmentAmount == null
     ? ''
     : v.commitmentAmount;
@@ -520,7 +507,7 @@ function StepPayment({ v, e, onChange, cost }) {
 
   return (
     <div className="pd-field-group">
-      <div className="pd-section-label">Commitment fee &amp; payment method</div>
+      <div className="pd-section-label">Commitment fee</div>
 
       <div className="pd-commit-box">
         <div className="pd-commit-box__row">
@@ -533,7 +520,7 @@ function StepPayment({ v, e, onChange, cost }) {
         </div>
         <p className="pd-commit-box__hint">
           Pay a commitment fee between <strong>${fmtMoney(bounds.min)}</strong> and{' '}
-          <strong>${fmtMoney(bounds.max)}</strong> to hold this booking. The remaining balance is paid later.
+          <strong>${fmtMoney(bounds.max)}</strong> to hold this booking. On the next screen you pay it with {PAY_NEXT}. The remaining balance is paid later.
         </p>
         <Field label="Commitment amount (USD)" error={e.commitmentAmount}
           hint={`Allowed range $${fmtMoney(bounds.min)} – $${fmtMoney(bounds.max)}`}>
@@ -549,34 +536,6 @@ function StepPayment({ v, e, onChange, cost }) {
           />
         </Field>
       </div>
-
-      <div className="pd-section-label">Choose how you&apos;ll pay the commitment</div>
-      <div className="pd-payment-grid">
-        {PAYMENT_METHODS.map(m => (
-          <div key={m.id}
-            className={`pd-payment-card${v.paymentMethod===m.id?' pd-payment-card--selected':''}`}
-            onClick={() => onChange({ target:{ name:'paymentMethod', value:m.id } })}
-            role="radio" aria-checked={v.paymentMethod===m.id}
-            tabIndex={0}
-            onKeyDown={ev => ev.key==='Enter' && onChange({ target:{ name:'paymentMethod', value:m.id } })}>
-            <div className="pd-payment-card__check"><FaCheckCircle /></div>
-            <div className="pd-payment-card__icon">{m.icon}</div>
-            <div className="pd-payment-card__name">{m.name}</div>
-            <div className="pd-payment-card__desc">{m.desc}</div>
-          </div>
-        ))}
-      </div>
-      {e.paymentMethod && <span className="pd-field__err">{e.paymentMethod}</span>}
-
-      {selected && (
-        <div className="pd-payment-note">
-          <FaLock style={{ color:'#C9A84C', marginRight:6 }} />
-          <strong>After you confirm:</strong>&nbsp;
-          {OFFLINE_PAY_IDS.has(selected.id)
-            ? <>Log this {selected.name} payment against the booking. A consultant confirms it before the balance changes.</>
-            : <>Complete a live {selected.name} payment for the commitment via Dischub. The booking updates only after the gateway confirms success.</>}
-        </div>
-      )}
     </div>
   );
 }
@@ -587,7 +546,6 @@ function StepPayment({ v, e, onChange, cost }) {
 function StepConfirm({ v, e, onChange, packageTitle, cost, packageDuration }) {
   const total     = calcTotal(cost, v.adults, v.children);
   const isEnquiry = v.intent === 'enquiry';
-  const payLabel  = PAYMENT_METHODS.find(m => m.id===v.paymentMethod)?.name ?? v.paymentMethod;
   const roomLabel = ROOMS.find(r => r.value===v.roomType)?.label ?? v.roomType;
   const adults    = Number(v.adults);
   const children  = Number(v.children);
@@ -607,7 +565,7 @@ function StepConfirm({ v, e, onChange, packageTitle, cost, packageDuration }) {
     { label:'Check-in',       value: fmtDate(v.travelDate) },
     { label:'Check-out',      value: fmtDate(v.returnDate) },
     { label:'Room',           value: roomLabel },
-    !isEnquiry ? { label:'Payment method', value: payLabel } : null,
+    !isEnquiry ? { label:'Pay next with', value: PAY_NEXT } : null,
     !isEnquiry ? { label:'Commitment due now', value: `$${fmtMoney(commit)} USD` } : null,
     v.message ? { label:'Notes', value: v.message } : null,
   ].filter(Boolean);
@@ -695,7 +653,6 @@ export default function BookingWizard({
   const [createdBooking, setCreatedBooking] = useState(null);
   const [payJwt, setPayJwt] = useState(null);
   const [commitmentPaid, setCommitmentPaid] = useState(null);
-  const [payOutcome, setPayOutcome] = useState(null); /* 'paid' | 'offline_pending' */
 
   const steps = useMemo(() => stepsForIntent(values.intent), [values.intent]);
   const isEnquiry = values.intent === 'enquiry';
@@ -806,7 +763,6 @@ export default function BookingWizard({
     if (Object.keys(errs).length) { setErrors(errs); return; }
     setStatus('submitting'); setApiMsg('');
 
-    const payLabel  = PAYMENT_METHODS.find(m => m.id === values.paymentMethod)?.name ?? values.paymentMethod;
     const roomLabel = ROOMS.find(r => r.value === values.roomType)?.label ?? values.roomType;
     const total     = calcTotal(packageCost, values.adults, values.children);
     const skipPassword = isEnquiry || isExistingUser || isLoggedIn;
@@ -835,12 +791,11 @@ export default function BookingWizard({
           children:        values.children,
           roomType:        roomLabel,
           totalCost:       total,
-          paymentMethod:   isEnquiry ? undefined : payLabel,
           commitmentAmount: isEnquiry ? undefined : commitment,
           notes:           values.message ||
             (isEnquiry
               ? `Enquiry | Room: ${roomLabel} | Duration: ${packageDuration} | Total estimate: $${fmtMoney(total)}`
-              : `Room: ${roomLabel} | Duration: ${packageDuration} | Payment: ${payLabel} | Total: $${fmtMoney(total)} | Commitment: $${fmtMoney(commitment)}`),
+              : `Room: ${roomLabel} | Duration: ${packageDuration} | Total: $${fmtMoney(total)} | Commitment: $${fmtMoney(commitment)}`),
         }),
       });
 
@@ -885,9 +840,6 @@ export default function BookingWizard({
   }, [requestClose]);
 
   const total    = calcTotal(packageCost, values.adults, values.children);
-  const payLabel = PAYMENT_METHODS.find(m => m.id===values.paymentMethod)?.name ?? '';
-  const offlineOnly = OFFLINE_PAY_IDS.has(values.paymentMethod);
-
   const modalChrome = (title, subtitle, children) => (
     <div className="pd-modal-overlay" onClick={status === 'success' || status === 'enquiry_success' ? onClose : requestClose}>
       <div className="pd-modal" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true">
@@ -938,11 +890,8 @@ export default function BookingWizard({
         <h3 className="pd-success__title">Commitment received</h3>
         <p className="pd-success__text">
           Thank you, <strong>{values.firstName}</strong>. Booking <strong>{ref}</strong> is registered.
-          {commitmentPaid != null && payOutcome === 'offline_pending' && (
-            <> Commitment of <strong>${fmtMoney(commitmentPaid)} USD</strong> was logged as pending via {payLabel}; a consultant confirms it before the balance changes.</>
-          )}
-          {commitmentPaid != null && payOutcome !== 'offline_pending' && (
-            <> Commitment of <strong>${fmtMoney(commitmentPaid)} USD</strong> was confirmed via {payLabel}.</>
+          {commitmentPaid != null && (
+            <> Commitment of <strong>${fmtMoney(commitmentPaid)} USD</strong> was confirmed.</>
           )}
           {' '}A consultant will confirm availability shortly.
         </p>
@@ -974,15 +923,9 @@ export default function BookingWizard({
           authFetch={payAuthFetch}
           defaultPhone={values.mobile}
           fixedAmount={commitmentPaid}
-          preferredMethod={values.paymentMethod === 'dischub' ? 'redirect' : values.paymentMethod}
-          offlineOnly={offlineOnly}
-          lead={`Pay the commitment fee of $${fmtMoney(commitmentPaid)} USD now via Dischub (or log bank/cash for consultant confirmation). Success only after the gateway or pending log confirms — not a simulated paid state.`}
+          lead={`Pay the $${fmtMoney(commitmentPaid)} commitment with ${PAY_NEXT}.`}
           onSuccess={(data) => {
             if (data?.booking) setCreatedBooking((prev) => ({ ...prev, ...data.booking }));
-            const pending = data?.payment?.status === 'pending'
-              || (typeof data?.note === 'string' && /pending/i.test(data.note))
-              || offlineOnly;
-            setPayOutcome(pending ? 'offline_pending' : 'paid');
             setStatus('success');
           }}
           onCancel={requestClose}
@@ -1000,7 +943,7 @@ export default function BookingWizard({
           <button type="button" className="pd-intent-card" onClick={() => chooseIntent('booking')}>
             <span className="pd-intent-card__icon"><FaSuitcase /></span>
             <strong>Booking</strong>
-            <span>Reserve this package and pay a 20–35% commitment fee now via EcoCash, InnBucks, O&apos;mari, Zimswitch, Dischub, bank transfer, or cash.</span>
+            <span>Reserve this package, choose a 20–35% commitment, then pay it with {PAY_NEXT}.</span>
           </button>
           <button type="button" className="pd-intent-card" onClick={() => chooseIntent('enquiry')}>
             <span className="pd-intent-card__icon"><FaEnvelopeOpenText /></span>

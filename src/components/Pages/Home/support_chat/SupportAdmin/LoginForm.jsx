@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
-import axios from 'axios';
 import logo from '../../../../../assets/sisonke-logo.png';
 import { FaEye, FaEyeSlash, FaSpinner } from 'react-icons/fa';
 import { MdSupportAgent } from 'react-icons/md';
+import { BACKEND_URL } from '../../../../../customHooks/helper';
+import { saveAgentSession } from '../liveChatClient';
+import { requestChatNotifications } from '../liveAlerts';
 
 const LoginForm = () => {
-  const [username, setUsername] = useState('');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPwd,  setShowPwd]  = useState(false);
   const [loading,  setLoading]  = useState(false);
@@ -16,19 +18,19 @@ const LoginForm = () => {
     setLoading(true);
     setError('');
 
-    const authObject = {
-      'Project-ID': process.env.REACT_APP_CE_PROJECT_ID,
-      'User-Name':  username,
-      'User-Secret': password,
-    };
-
     try {
-      await axios.get('https://api.chatengine.io/chats', { headers: authObject });
-      localStorage.setItem('username', username);
-      localStorage.setItem('password', password);
+      const res = await fetch(`${BACKEND_URL}/api/auth/local`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ identifier: email.trim(), password }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data?.error?.message || 'Incorrect email or password.');
+      saveAgentSession(data.jwt, data.user);
+      requestChatNotifications();
       window.location.reload();
-    } catch {
-      setError('Incorrect username or password. Please try again.');
+    } catch (err) {
+      setError(err.message || 'Incorrect email or password. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -74,19 +76,20 @@ const LoginForm = () => {
             marginBottom: 22, fontSize: '0.88rem', color: '#6B7280',
           }}>
             <MdSupportAgent style={{ color: '#C9A84C', fontSize: '1rem' }} />
-            Sign in with your agent credentials
+            Sign in with your Sisonke account to answer live chats
           </div>
 
           <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
             <div>
               <label style={{ fontSize: '0.7rem', fontWeight: 700, color: '#0A1628', textTransform: 'uppercase', letterSpacing: '0.07em', display: 'block', marginBottom: 5 }}>
-                Username
+                Email
               </label>
               <input
-                type="text"
-                value={username}
-                onChange={e => { setUsername(e.target.value); setError(''); }}
-                placeholder="e.g. makomborero"
+                type="email"
+                value={email}
+                onChange={e => { setEmail(e.target.value); setError(''); }}
+                placeholder="you@sisonketravels.co.zw"
+                autoComplete="username"
                 required
                 style={{
                   width: '100%', border: '1.5px solid rgba(10,22,40,0.12)',

@@ -38,6 +38,8 @@ function ScrollToTop() {
 }
 
 function App() {
+  const { pathname } = useLocation();
+  const hideCustomerChat = pathname.startsWith('/agent');
   return (
     <ApolloProvider client={client}>
       <AuthProvider>
@@ -74,7 +76,7 @@ function App() {
           <Route path="/agent/desk"        element={<AgentDesk />} />
         </Routes>
 
-        <TravelChat />
+        {!hideCustomerChat && <TravelChat />}
       </AuthProvider>
     </ApolloProvider>
   );

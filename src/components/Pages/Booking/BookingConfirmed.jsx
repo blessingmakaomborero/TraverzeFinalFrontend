@@ -247,7 +247,7 @@ export default function BookingConfirmed() {
               <h3>What to do next</h3>
               <ol>
                 <li>
-                  <FaMoneyBillWave aria-hidden="true" /> Pay with EcoCash, InnBucks, O&apos;mari, or Zimswitch above. Dischub confirms the balance.
+                  <FaMoneyBillWave aria-hidden="true" /> Pay with EcoCash, InnBucks, O&apos;mari, or Zimswitch above. The balance updates when the payment is confirmed.
                 </li>
                 <li>
                   <FaCalendarCheck aria-hidden="true" /> On travel day, tap <strong>Check in</strong> on your booking card.

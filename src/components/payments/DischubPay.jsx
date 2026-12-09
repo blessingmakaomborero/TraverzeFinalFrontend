@@ -1,17 +1,23 @@
 import React, { useEffect, useState } from 'react';
 import { BACKEND_URL } from '../../customHooks/helper';
-import { formInput, formSelect } from '../forms/formClasses';
+import { formInput } from '../forms/formClasses';
 import './dischub-pay.css';
 
-const FALLBACK_METHODS = [
-  { id: 'ecocash', label: 'EcoCash', flow: 'prompt', liveOnly: true },
-  { id: 'innbucks', label: 'InnBucks', flow: 'qr', liveOnly: true },
-  { id: 'omari', label: "O'mari", flow: 'otp', liveOnly: true },
-  { id: 'zimswitch', label: 'Zimswitch', flow: 'widget', liveOnly: true },
-  { id: 'redirect', label: 'All methods on Dischub', flow: 'redirect', liveOnly: false, mode: 'test' },
+const PAY_METHODS = [
+  { id: 'ecocash', label: 'EcoCash', hint: 'Approve the prompt' },
+  { id: 'innbucks', label: 'InnBucks', hint: 'Scan the QR' },
+  { id: 'omari', label: "O'mari", hint: 'Confirm with the OTP' },
+  { id: 'zimswitch', label: 'Zimswitch', hint: 'Card form' },
 ];
 
-const OFFLINE = ['Bank Transfer', 'Cash / Office'];
+function normalizeMethod(value) {
+  const text = String(value || '').toLowerCase().replace(/[^a-z]/g, '');
+  if (text.includes('ecocash')) return 'ecocash';
+  if (text.includes('innbuck')) return 'innbucks';
+  if (text.includes('omari')) return 'omari';
+  if (text.includes('zim') || text.includes('card')) return 'zimswitch';
+  return '';
+}
 
 /**
  * Dischub checkout for a booking balance.
@@ -26,28 +32,22 @@ export default function DischubPay({
   fixedAmount,
   preferredMethod,
   lead,
-  offlineOnly = false,
 }) {
   const balanceMax = parseFloat(booking.balance) || 0;
   const locked = fixedAmount != null && Number.isFinite(parseFloat(fixedAmount));
   const max = locked ? parseFloat(fixedAmount) : balanceMax;
   const currency = booking.currency || 'USD';
-  const [methods, setMethods] = useState(FALLBACK_METHODS);
+  const [methods, setMethods] = useState(PAY_METHODS);
   const [businessName, setBusinessName] = useState('Eliways Solutions');
-  const [method, setMethod] = useState(preferredMethod || 'ecocash');
+  const [method, setMethod] = useState(normalizeMethod(preferredMethod) || 'ecocash');
   const [form, setForm] = useState({
     amount: max > 0 ? String(max) : '',
     sender: defaultPhone,
     ecocashNumber: defaultPhone,
     omariNumber: '',
     otp: '',
-    offlineMethod: preferredMethod === 'cash' || preferredMethod === 'Cash / Office'
-      ? 'Cash / Office'
-      : OFFLINE[0],
-    reference: '',
-    notes: '',
   });
-  const [phase, setPhase] = useState(offlineOnly ? 'form' : 'form');
+  const [phase, setPhase] = useState('form');
   const [order, setOrder] = useState(null);
   const [msg, setMsg] = useState('');
   const [tone, setTone] = useState('');
@@ -55,15 +55,8 @@ export default function DischubPay({
 
   useEffect(() => {
     if (!preferredMethod) return;
-    const map = {
-      ecocash: 'ecocash',
-      innbucks: 'innbucks',
-      omari: 'omari',
-      zimswitch: 'zimswitch',
-      dischub: 'redirect',
-      redirect: 'redirect',
-    };
-    if (map[preferredMethod]) setMethod(map[preferredMethod]);
+    const next = normalizeMethod(preferredMethod);
+    if (next) setMethod(next);
   }, [preferredMethod]);
 
   useEffect(() => {
@@ -78,7 +71,11 @@ export default function DischubPay({
         const res = await authFetch(`${BACKEND_URL}/api/payment/dischub/config`);
         const data = await res.json();
         if (!res.ok || cancelled) return;
-        if (Array.isArray(data.methods) && data.methods.length) setMethods(data.methods);
+        if (Array.isArray(data.methods) && data.methods.length) {
+          const allowed = new Set(PAY_METHODS.map((item) => item.id));
+          const listed = PAY_METHODS.filter((item) => data.methods.some((remote) => remote.id === item.id && allowed.has(remote.id)));
+          if (listed.length) setMethods(listed);
+        }
         if (data.businessName) setBusinessName(data.businessName);
       } catch {
         /* keep fallback methods */
@@ -218,51 +215,14 @@ export default function DischubPay({
     }
   };
 
-  const logOffline = async (e) => {
-    e.preventDefault();
-    const amount = parseFloat(form.amount);
-    if (!amount || amount <= 0) {
-      setTone('err'); setMsg('Enter a valid amount.'); return;
-    }
-    setBusy(true);
-    try {
-      const res = await authFetch(`${BACKEND_URL}/api/payment/record`, {
-        method: 'POST',
-        body: JSON.stringify({
-          bookingId: booking.id,
-          amount,
-          method: form.offlineMethod,
-          reference: form.reference,
-          notes: form.notes,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data?.error?.message || 'Failed to record payment');
-      setTone('ok');
-      setMsg('Offline payment logged as pending. A consultant confirms it before the balance changes.');
-      setTimeout(() => onSuccess && onSuccess(data), 1200);
-    } catch (err) {
-      setTone('err'); setMsg(err.message);
-    } finally {
-      setBusy(false);
-    }
-  };
-
   return (
     <div className="dh-pay">
       <h3 className="dh-pay__title">Pay {booking.bookingRef} · {businessName}</h3>
       <p className="dh-pay__lead">
-        {lead || (
-          <>
-            Pay the balance with EcoCash, InnBucks, O&apos;mari, or Zimswitch on this page.
-            {' '}All methods on Dischub opens their checkout
-            {selected?.mode === 'test' && method === 'redirect' ? ' in test mode' : ''}.
-            The booking updates only after Dischub reports success.
-          </>
-        )}
+        {lead || 'Pay with EcoCash, InnBucks, O\'mari, or Zimswitch. The booking updates when the payment is confirmed.'}
       </p>
 
-      {phase === 'form' && !offlineOnly && (
+      {phase === 'form' && (
         <>
           <div className="dh-methods" role="radiogroup" aria-label="Payment method">
             {methods.map((item) => (
@@ -275,7 +235,7 @@ export default function DischubPay({
                 aria-checked={method === item.id}
               >
                 <strong>{item.label}</strong>
-                <span>{item.liveOnly ? 'On this page' : (item.mode === 'test' ? 'Test checkout' : 'Dischub page')}</span>
+                <span>{item.hint}</span>
               </button>
             ))}
           </div>
@@ -313,7 +273,7 @@ export default function DischubPay({
           </div>
           <div className="dh-actions">
             <button type="button" className="dh-btn" disabled={busy} onClick={start}>
-              {busy ? 'Starting payment…' : `Pay with ${selected?.label || 'Dischub'}`}
+              {busy ? 'Starting payment…' : `Pay with ${selected?.label || 'EcoCash'}`}
             </button>
             {onCancel && (
               <button type="button" className="dh-btn dh-btn--ghost" onClick={onCancel}>Cancel</button>
@@ -323,7 +283,7 @@ export default function DischubPay({
       )}
 
       {phase === 'ecocash' && (
-        <p className="dh-pay__lead">Check the EcoCash prompt on {form.ecocashNumber || form.sender}. This page keeps checking until Dischub confirms it.</p>
+        <p className="dh-pay__lead">Check the EcoCash prompt on {form.ecocashNumber || form.sender}. This page keeps checking until the payment is confirmed.</p>
       )}
 
       {phase === 'innbucks' && order && (
@@ -349,7 +309,7 @@ export default function DischubPay({
         <div>
           <p className="dh-pay__lead">
             The card form opens in a new tab so you can enter the Zimswitch details there.
-            This page keeps checking until Dischub confirms the payment. Card numbers are not stored here.
+            This page keeps checking until the payment is confirmed. Card numbers are not stored here.
           </p>
           <div className="dh-actions">
             <a className="dh-btn" href={order.widgetUrl} target="_blank" rel="noreferrer">Open Zimswitch card form</a>
@@ -363,27 +323,6 @@ export default function DischubPay({
       )}
 
       {msg && <div className={`dh-alert dh-alert--${tone === 'ok' ? 'ok' : tone === 'err' ? 'err' : 'wait'}`}>{msg}</div>}
-
-      {phase === 'form' && (
-        <form className="dh-offline" onSubmit={logOffline}>
-          <p className="dh-pay__lead">Bank transfer and cash are recorded here and confirmed by a consultant. They do not go through Dischub.</p>
-          <div className="dh-grid">
-            <div>
-              <label htmlFor="dh-off">Offline method</label>
-              <select id="dh-off" name="offlineMethod" className={formSelect} value={form.offlineMethod} onChange={setField}>
-                {OFFLINE.map((item) => <option key={item}>{item}</option>)}
-              </select>
-            </div>
-            <div>
-              <label htmlFor="dh-ref">Reference</label>
-              <input id="dh-ref" name="reference" className={formInput} value={form.reference} onChange={setField} />
-            </div>
-          </div>
-          <div className="dh-actions">
-            <button type="submit" className="dh-btn dh-btn--ghost" disabled={busy}>Log offline payment</button>
-          </div>
-        </form>
-      )}
     </div>
   );
 }

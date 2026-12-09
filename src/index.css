@@ -430,7 +430,7 @@ html body {
 }
 
 /* CTA / form controls — min touch target 44–48px (exclude FABs/icons) */
-html body button:not(.tc-fab):not(.lux-nav__hamburger):not(.icon-btn):not(.pd-modal__close):not(.pd-lightbox__close):not([class*="slick"]):not(.control-btn button),
+html body button:not(.tc-fab):not(.tc-header__btn):not(.tc-send):not(.tc-chip):not(.tc-escalate__back):not(.tc-guest-email__btn):not(.tc-end-chat):not(.lux-nav__hamburger):not(.icon-btn):not(.pd-modal__close):not(.pd-lightbox__close):not([class*="slick"]):not(.control-btn button),
 html body .btn,
 html body .btn-gold,
 html body .btn-primary,

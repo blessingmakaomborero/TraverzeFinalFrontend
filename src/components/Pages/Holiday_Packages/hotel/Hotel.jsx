@@ -34,8 +34,8 @@ const TABS = [
 export default function Holiday_package() {
   const { slug: param } = useParams();
   const asId = isNumericId(param);
-  const byId = useQuery(PACKAGE, { variables: { id: param }, skip: !asId });
-  const bySlug = useQuery(PACKAGE_BY_SLUG, { variables: { slug: param }, skip: asId || !param });
+  const byId = useQuery(PACKAGE, { variables: { id: param }, skip: !asId, errorPolicy: 'all' });
+  const bySlug = useQuery(PACKAGE_BY_SLUG, { variables: { slug: param }, skip: asId || !param, errorPolicy: 'all' });
 
   const loading = asId ? byId.loading : bySlug.loading;
   const error = asId ? byId.error : bySlug.error;
@@ -63,8 +63,8 @@ export default function Holiday_package() {
     return <Navigate to={`/hotels/${node.attributes.Slug}`} replace />;
   }
 
-  if (error || !node?.attributes) {
-    console.error(error);
+  if (!node?.attributes) {
+    if (error) console.error(error);
     return (
       <div className="pd-page">
         <Navbar navlinks={navlinks} />
@@ -101,7 +101,7 @@ export default function Holiday_package() {
    * preserving headings, blank lines, and any lines already in md format.
    */
   const toMarkdown = (text = '') =>
-    text
+    String(text || '')
       .split('\n')
       .map(line => {
         const trimmed = line.trim();
