@@ -145,21 +145,23 @@
   gap: 1.25rem;
   align-items: stretch;
   width: 100%;
+  height: 320px;
 }
 
 .s4__img-wrap {
   position: relative;
   border-radius: 12px;
   overflow: hidden;
-  min-height: 280px;
+  height: 100%;
+  min-height: 0;
   border: 1px solid rgba(196, 163, 90, 0.18);
 }
 
 .s4__img-wrap img {
   width: 100%;
   height: 100%;
-  min-height: 280px;
   object-fit: cover;
+  object-position: center 18%;
   display: block;
   filter: brightness(0.72);
 }
@@ -179,7 +181,8 @@
   border: 1px solid rgba(196, 163, 90, 0.28);
   border-radius: 12px;
   overflow: hidden;
-  min-height: 100%;
+  height: 100%;
+  min-height: 0;
 }
 
 .s4__stat {
@@ -220,6 +223,7 @@
   .s4__stats-col {
     grid-template-columns: 1fr;
     gap: 1rem;
+    height: auto;
   }
   .s4__img-wrap,
   .s4__img-wrap img {
