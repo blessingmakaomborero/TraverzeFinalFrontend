@@ -124,7 +124,9 @@ export default function DischubPay({
         window.open(data.widgetUrl, '_blank', 'noopener,noreferrer');
       }
       if (data.method === 'ecocash') {
-        setMsg(data.ecocashStatus || 'Approve the EcoCash prompt on the registered phone.');
+        setMsg(data.ecocashStatus
+          ? `EcoCash status: ${data.ecocashStatus}. Approve the prompt on the phone now. It expires in about a minute.`
+          : 'Approve the EcoCash prompt on the phone now. It expires in about a minute.');
       } else if (data.method === 'innbucks') {
         setMsg(data.code ? `InnBucks code ${data.code}. Scan the QR or enter the code in the InnBucks app.` : 'Scan the InnBucks QR to pay.');
       } else if (data.method === 'omari') {
@@ -168,7 +170,9 @@ export default function DischubPay({
       return true;
     }
     setTone('wait');
-    setMsg(data.statusReason || 'Still waiting for payment approval.');
+    setMsg(data.statusReason && !/waiting for the customer/i.test(data.statusReason)
+      ? data.statusReason
+      : 'No approval yet. If the EcoCash prompt is not on the phone, send it again.');
     return false;
   };
 
@@ -283,7 +287,14 @@ export default function DischubPay({
       )}
 
       {phase === 'ecocash' && (
-        <p className="dh-pay__lead">Check the EcoCash prompt on {form.ecocashNumber || form.sender}. This page keeps checking until the payment is confirmed.</p>
+        <div>
+          <p className="dh-pay__lead">The EcoCash prompt goes to {form.ecocashNumber || form.sender}. Keep that phone unlocked. If nothing arrives within a minute, send the prompt again.</p>
+          <div className="dh-actions">
+            <button type="button" className="dh-btn" disabled={busy} onClick={start}>
+              {busy ? 'Sending prompt…' : 'Send the prompt again'}
+            </button>
+          </div>
+        </div>
       )}
 
       {phase === 'innbucks' && order && (
