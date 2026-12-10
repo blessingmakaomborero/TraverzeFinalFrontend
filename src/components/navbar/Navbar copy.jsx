@@ -103,7 +103,7 @@ const Navbar = ({ navlinks, solid = false }) => {
                 <Link to="/account" className="lux-nav__signin-btn" onClick={goTop}>
                   <FaUserCircle /> Sign In
                 </Link>
-                <Link to="/enquiry" className="lux-nav__cta-btn" onClick={goTop}>
+                <Link to="/Holiday_Packages" className="lux-nav__cta-btn" onClick={goTop}>
                   Book Now
                 </Link>
               </div>
@@ -175,7 +175,7 @@ const Navbar = ({ navlinks, solid = false }) => {
                 <Link to="/account" onClick={goTop} className="btn-gold" style={{ justifyContent: 'center', width: '100%', marginBottom: 10 }}>
                   <FaUserCircle /> Sign In
                 </Link>
-                <Link to="/enquiry" onClick={goTop} className="btn-gold" style={{ justifyContent: 'center', width: '100%' }}>
+                <Link to="/Holiday_Packages" onClick={goTop} className="btn-gold" style={{ justifyContent: 'center', width: '100%' }}>
                   Book Your Journey
                 </Link>
               </>

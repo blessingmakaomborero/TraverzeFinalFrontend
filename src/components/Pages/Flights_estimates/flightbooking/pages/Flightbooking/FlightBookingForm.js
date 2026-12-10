@@ -127,7 +127,7 @@ function StepPersonal({ values, errors, onChange }) {
       <Field label="Phone Number *" error={errors.mobile}>
         <input
           name="mobile" type="tel" value={values.mobile}
-          placeholder="+263 77 123 4567"
+          placeholder="+263 719 239 230"
           className={errors.mobile ? 'fp-error' : ''}
           onChange={onChange}
         />

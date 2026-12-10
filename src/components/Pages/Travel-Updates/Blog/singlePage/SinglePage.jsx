@@ -165,7 +165,7 @@ const SinglePage = () => {
             <li><Link to="/About">About Sisonke Travels</Link></li>
           </ul>
           <a
-            href="https://wa.me/263771234567"
+            href="https://wa.me/263719239230"
             target="_blank"
             rel="noreferrer"
             className="sp-btn sp-btn--primary sp-aside__wa"

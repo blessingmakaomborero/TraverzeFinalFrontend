@@ -263,8 +263,8 @@ export default function About() {
             </Link>
           </div>
           <div style={{ marginTop:28, display:'flex', justifyContent:'center', gap:28, flexWrap:'wrap' }}>
-            <a href="tel:+263771234567" style={{ display:'flex', alignItems:'center', gap:8, color:'rgba(255,255,255,.60)', fontSize:'.85rem', textDecoration:'none' }}>
-              <FaPhoneAlt style={{ color:'#C9A84C' }} /> +263 77 123 4567
+            <a href="tel:+263719239230" style={{ display:'flex', alignItems:'center', gap:8, color:'rgba(255,255,255,.60)', fontSize:'.85rem', textDecoration:'none' }}>
+              <FaPhoneAlt style={{ color:'#C9A84C' }} /> +263 719 239 230
             </a>
             <a href="mailto:enquiries@sisonketravels.co.zw" style={{ display:'flex', alignItems:'center', gap:8, color:'rgba(255,255,255,.60)', fontSize:'.85rem', textDecoration:'none' }}>
               <FaEnvelope style={{ color:'#C9A84C' }} /> enquiries@sisonketravels.co.zw

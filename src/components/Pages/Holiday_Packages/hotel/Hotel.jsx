@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { useParams, Link, Navigate } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { useParams, useSearchParams, Link, Navigate } from 'react-router-dom';
 import { useQuery } from '@apollo/client';
 import ReactMarkdown from 'react-markdown';
 import { PropagateLoader } from 'react-spinners';
@@ -8,7 +8,8 @@ import Navbar from '../../../navbar/Navbar copy';
 import Footer from '../../Home/Sections/Footer';
 import { navlinks } from '../../../../data/travigodata';
 import { BACKEND_URL } from '../../../../customHooks/helper';
-import { PACKAGE, PACKAGE_BY_SLUG } from '../../../../utils/Queries';
+import { PACKAGE, PACKAGE_BY_SLUG, ALL_PACKAGES } from '../../../../utils/Queries';
+import Card from '../../../card/Card';
 import { isNumericId } from '../../../../utils/slugParam';
 import BookingWizard from '../../../forms/enquiry';
 import './package-detail.css';
@@ -16,14 +17,64 @@ import './package-detail.css';
 import {
   FaMapMarkerAlt, FaClock, FaUsers, FaPlane, FaUtensils,
   FaCheckCircle, FaChevronRight, FaChevronLeft,
-  FaTimes, FaExpand, FaShieldAlt, FaPhoneAlt, FaStar,
+  FaTimes, FaExpand, FaShieldAlt, FaPhoneAlt,
   FaCalendarAlt, FaTag,
 } from 'react-icons/fa';
 import { MdHotel, MdOutlineExplore } from 'react-icons/md';
 
 const loaderCss = css`display:block;margin:0 auto;`;
+const CONSULTANT_PHONE = '+263 719 239 230';
+
+const isBlank = (value) => {
+  const text = String(value || '').trim();
+  return !text || /^n\/?a$/i.test(text);
+};
+
+/** Keep "2 People Sharing" as written. Only add "people" when the value is a bare count. */
+const groupLabel = (value) => {
+  const text = String(value || '').trim();
+  if (isBlank(text)) return '';
+  if (/people|person|traveller|per\b|group|sharing/i.test(text)) return text;
+  return `${text} people`;
+};
 
 /* ── static tab config ── */
+const cityOf = (pkg) => pkg?.attributes?.location?.data?.attributes?.City || '';
+const categoriesOf = (pkg) =>
+  (pkg?.attributes?.categories?.data || []).map((c) => c.attributes?.Category).filter(Boolean);
+
+/** Same destination first, then the same holiday type. Insurance stays with insurance. */
+function pickRelated(all, current) {
+  const currentCats = new Set(categoriesOf(current));
+  const insurancePage = currentCats.has('Travel Insurance');
+  const city = cityOf(current);
+  const slug = current?.attributes?.Slug || '';
+
+  return (all || [])
+    .filter((pkg) => String(pkg.id) !== String(current.id) && pkg.attributes?.Slug !== slug)
+    .map((pkg) => {
+      const cats = categoriesOf(pkg);
+      if (!insurancePage && cats.includes('Travel Insurance')) return null;
+      if (insurancePage && !cats.includes('Travel Insurance')) return null;
+      let score = 0;
+      if (city && cityOf(pkg) === city) score += 4;
+      if (cats.some((name) => currentCats.has(name))) score += 2;
+      return { pkg, score };
+    })
+    .filter(Boolean)
+    .sort((a, b) => b.score - a.score || (Number(a.pkg.attributes.cost) || 0) - (Number(b.pkg.attributes.cost) || 0))
+    .slice(0, 4)
+    .map((item) => item.pkg);
+}
+
+function relatedLead(city, related) {
+  const place = (city || '').split(',')[0].trim();
+  const sameCity = related.filter((pkg) => city && cityOf(pkg) === city).length;
+  if (place && sameCity === related.length) return `More trips in ${place}.`;
+  if (place && sameCity) return `More trips in ${place}, and other holidays from the catalogue.`;
+  return 'More holidays from the catalogue.';
+}
+
 const TABS = [
   { key: 'activities', label: 'Activities',  icon: <MdOutlineExplore /> },
   { key: 'itinerary',  label: 'Itinerary',   icon: <FaCalendarAlt />   },
@@ -33,9 +84,11 @@ const TABS = [
 
 export default function Holiday_package() {
   const { slug: param } = useParams();
+  const [searchParams] = useSearchParams();
   const asId = isNumericId(param);
   const byId = useQuery(PACKAGE, { variables: { id: param }, skip: !asId, errorPolicy: 'all' });
   const bySlug = useQuery(PACKAGE_BY_SLUG, { variables: { slug: param }, skip: asId || !param, errorPolicy: 'all' });
+  const catalogue = useQuery(ALL_PACKAGES, { errorPolicy: 'all' });
 
   const loading = asId ? byId.loading : bySlug.loading;
   const error = asId ? byId.error : bySlug.error;
@@ -46,6 +99,13 @@ export default function Holiday_package() {
   const [lightboxIdx,  setLightboxIdx]  = useState(null);
   const [activeTab,    setActiveTab]    = useState('activities');
   const [showBooking,  setShowBooking]  = useState(false);
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    setLightboxIdx(null);
+    setActiveTab('activities');
+    setShowBooking(false);
+  }, [param]);
 
   /* ── loading ── */
   if (loading) return (
@@ -85,8 +145,23 @@ export default function Holiday_package() {
     preview_images, location,
   } = pkg;
 
+  const travellerCount = Number(searchParams.get('travellers'));
+  const depart = searchParams.get('depart') || '';
+  const initialTrip = {
+    adults: travellerCount >= 1 && travellerCount <= 10 ? String(travellerCount) : '',
+    travelDate: /^\d{4}-\d{2}-\d{2}$/.test(depart) ? depart : '',
+  };
+  const group = groupLabel(PeopleSharing);
+  const route = isBlank(flights) ? '' : flights;
+  const board = isBlank(meals) ? '' : meals;
+
   const images     = preview_images?.data ?? [];
   const city       = location?.data?.attributes?.City ?? '';
+  const related    = pickRelated(catalogue.data?.packages?.data, node);
+  const tripQuery = new URLSearchParams();
+  if (initialTrip.adults) tripQuery.set('travellers', initialTrip.adults);
+  if (initialTrip.travelDate) tripQuery.set('depart', initialTrip.travelDate);
+  const tripSearch = tripQuery.toString();
   const singlePreview = pkg.preview_image?.data?.attributes?.url ?? null;
   const heroImg    = images[0]?.attributes?.url ?? singlePreview ?? null;
   const displayImages = images.length
@@ -95,29 +170,38 @@ export default function Holiday_package() {
   const extraCount    = Math.max(0, images.length - 5);
 
   /**
-   * Strapi stores richtext as plain text using • bullet chars.
-   * ReactMarkdown needs proper markdown list syntax (- item).
-   * This converts every line starting with • into a markdown list item,
-   * preserving headings, blank lines, and any lines already in md format.
+   * Strapi rich text often arrives as one item per line (or with • / <br>).
+   * Markdown collapses a single newline into a space, so a list must be
+   * real "- item" lines before it reaches ReactMarkdown.
    */
-  const toMarkdown = (text = '') =>
-    String(text || '')
-      .split('\n')
-      .map(line => {
-        const trimmed = line.trim();
-        // already a markdown list item — leave alone
-        if (/^[-*+]\s/.test(trimmed)) return line;
-        // bullet char variants: •, ·, –, —
-        if (/^[•·–—]\s*/.test(trimmed)) return `- ${trimmed.replace(/^[•·–—]\s*/, '')}`;
-        return line;
-      })
-      .join('\n');
+  const toMarkdown = (text = '', { asList = false } = {}) => {
+    const raw = String(text || '')
+      .replace(/\r\n/g, '\n')
+      .replace(/<br\s*\/?>/gi, '\n')
+      .replace(/<\/p>\s*<p[^>]*>/gi, '\n')
+      .replace(/<\/?p[^>]*>/gi, '')
+      .replace(/<\/li>\s*<li[^>]*>/gi, '\n')
+      .replace(/<\/?(ul|ol|li)[^>]*>/gi, '')
+      .trim();
+    if (!raw) return '';
+
+    const lines = raw.split('\n').map((line) => line.trim()).filter(Boolean);
+    const stripMarker = (line) =>
+      line.replace(/^(?:[-*+]|\d+[.)]|[•·–—])\s+/, '').replace(/^[•·–—]\s*/, '');
+    const marked = lines.filter((line) => /^(?:[-*+]|\d+[.)]|[•·–—])\s+/.test(line)).length;
+    const listLike = asList || marked > 0 || (lines.length > 1 && lines.every((line) => line.length <= 160));
+
+    if (lines.length > 1 && listLike) {
+      return lines.map((line) => `- ${stripMarker(line)}`).join('\n');
+    }
+    return lines.join('\n\n');
+  };
 
   const tabContent = {
-    activities: toMarkdown(activities),
-    itinerary:  toMarkdown(itinerary),
-    includes:   toMarkdown(includes),
-    excludes:   toMarkdown(excludes),
+    activities: toMarkdown(activities, { asList: true }),
+    itinerary:  toMarkdown(itinerary, { asList: true }),
+    includes:   toMarkdown(includes, { asList: true }),
+    excludes:   toMarkdown(excludes, { asList: true }),
   };
 
   /* ── lightbox helpers ── */
@@ -151,29 +235,21 @@ export default function Holiday_package() {
           <div className="pd-hero__tags">
             {duration  && <span className="pd-hero__tag"><FaClock style={{ marginRight: 4 }} />{duration}</span>}
             {city      && <span className="pd-hero__tag"><FaMapMarkerAlt style={{ marginRight: 4 }} />{city}</span>}
-            {meals     && <span className="pd-hero__tag"><FaUtensils style={{ marginRight: 4 }} />{meals}</span>}
+            {board     && <span className="pd-hero__tag"><FaUtensils style={{ marginRight: 4 }} />{board}</span>}
           </div>
 
           <h1 className="pd-hero__title">{title}</h1>
 
           <div className="pd-hero__meta">
-            {PeopleSharing && (
-              <span className="pd-hero__meta-item"><FaUsers />{PeopleSharing} people</span>
+            {group && (
+              <span className="pd-hero__meta-item"><FaUsers />{group}</span>
             )}
-            {flights && (
-              <span className="pd-hero__meta-item"><FaPlane />{flights}</span>
+            {route && (
+              <span className="pd-hero__meta-item"><FaPlane />Flights {route}</span>
             )}
             {city && (
               <span className="pd-hero__meta-item"><FaMapMarkerAlt />{city}</span>
             )}
-            <span className="pd-hero__meta-item">
-              <FaStar style={{ color: '#C9A84C' }} />
-              <FaStar style={{ color: '#C9A84C' }} />
-              <FaStar style={{ color: '#C9A84C' }} />
-              <FaStar style={{ color: '#C9A84C' }} />
-              <FaStar style={{ color: '#C9A84C' }} />
-              &nbsp;5-Star Package
-            </span>
           </div>
         </div>
       </section>
@@ -216,9 +292,9 @@ export default function Holiday_package() {
           <div className="pd-highlights">
             {duration     && <HighlightChip icon={<FaClock />}     value={duration}      label="Duration"    />}
             {city         && <HighlightChip icon={<FaMapMarkerAlt />} value={city}        label="Destination" />}
-            {meals        && <HighlightChip icon={<FaUtensils />}   value={meals}         label="Meals"       />}
-            {PeopleSharing&& <HighlightChip icon={<FaUsers />}      value={PeopleSharing} label="Group Size"  />}
-            {flights      && <HighlightChip icon={<FaPlane />}      value={flights}       label="Flights"     />}
+            {board        && <HighlightChip icon={<FaUtensils />}   value={board}         label="Meals"       />}
+            {group        && <HighlightChip icon={<FaUsers />}      value={group}         label="Group Size"  />}
+            {route        && <HighlightChip icon={<FaPlane />}      value={route}         label="Flights"     />}
             <HighlightChip   icon={<FaTag />}                       value={`$${Number(cost).toLocaleString()}`} label="From (pp)" />
           </div>
 
@@ -267,9 +343,9 @@ export default function Holiday_package() {
             <div className="pd-price-card__body">
               <ul className="pd-price-card__perks">
                 {duration     && <li><FaCheckCircle />{duration} package</li>}
-                {meals        && <li><FaCheckCircle />{meals}</li>}
-                {flights      && <li><FaCheckCircle />{flights}</li>}
-                {PeopleSharing&& <li><FaCheckCircle />Up to {PeopleSharing} people</li>}
+                {board        && <li><FaCheckCircle />{board}</li>}
+                {route        && <li><FaCheckCircle />Flights {route}</li>}
+                {group        && <li><FaCheckCircle />{group}</li>}
                 <li><FaShieldAlt />Fully bonded & protected</li>
                 <li><FaCheckCircle />No hidden fees</li>
               </ul>
@@ -288,13 +364,49 @@ export default function Holiday_package() {
                 <FaPhoneAlt />
                 <div>
                   <strong>Need help choosing?</strong><br />
-                  <span>Call us: +263 77 123 4567</span>
+                  <span>Call us: {CONSULTANT_PHONE}</span>
                 </div>
               </div>
             </div>
           </div>
         </aside>
       </div>
+
+      {related.length > 0 && (
+        <section className="pd-related" aria-labelledby="related-packages-title">
+          <h2 className="pd-section__title" id="related-packages-title">
+            <MdOutlineExplore /> Related packages
+          </h2>
+          <p className="pd-related__lead">{relatedLead(city, related)}</p>
+          <div className="pd-related__grid">
+            {related.map((item) => {
+              const a = item.attributes || {};
+              const imageUrl = a.preview_image?.data?.attributes?.url
+                || a.preview_images?.data?.[0]?.attributes?.url;
+              return (
+                <Card
+                  key={item.id}
+                  search={tripSearch}
+                  info={{
+                    id: item.id,
+                    slug: a.Slug || '',
+                    title: a.title || '',
+                    Category: categoriesOf(item)[0] || '',
+                    imageSource: imageUrl ? `${BACKEND_URL}${imageUrl}` : undefined,
+                    City: cityOf(item) || 'Africa',
+                    meals: a.meals || '',
+                    flights: a.flights || '',
+                    PeopleSharing: a.PeopleSharing || '',
+                    duration: a.duration || '',
+                    cost: a.cost ?? 0,
+                  }}
+                  showInfo={{ cost: true }}
+                />
+              );
+            })}
+          </div>
+        </section>
+      )}
 
       {/* ── BOOKING MODAL ── */}
       {showBooking && (
@@ -304,6 +416,7 @@ export default function Holiday_package() {
           packageDuration={duration}
           packageId={node.id}
           onClose={() => setShowBooking(false)}
+          initialTrip={initialTrip}
         />
       )}
 

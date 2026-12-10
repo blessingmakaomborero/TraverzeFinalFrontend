@@ -5,7 +5,7 @@ import './TrustStrip.css';
 const ITEMS = [
   { label: 'Harare agency', detail: 'Kenny Close, Avondale' },
   { label: 'Since 2003', detail: 'Leisure & business travel' },
-  { label: 'WhatsApp desk', detail: '+263 77 123 4567' },
+  { label: 'WhatsApp desk', detail: '+263 719 239 230' },
   { label: 'End-to-end file', detail: 'Enquire → quote → ticket → close' },
 ];
 

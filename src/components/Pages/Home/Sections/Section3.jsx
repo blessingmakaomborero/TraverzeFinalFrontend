@@ -7,7 +7,7 @@ import fallbackImg from '../../../../assets/destinations/victoria-falls.jpg';
 
 const PACKAGES_QUERY = gql`
   query GetFeaturedPackages {
-    packages(pagination: { limit: 8 }) {
+    packages(pagination: { pageSize: 50 }) {
       data {
         id
         attributes {
@@ -74,7 +74,12 @@ const PackageCard = ({ pkg }) => {
 
 const Section3 = () => {
   const { loading, data, error } = useQuery(PACKAGES_QUERY);
-  const packages = data?.packages?.data || [];
+  const packages = (data?.packages?.data || [])
+    .filter((pkg) => {
+      const cats = pkg.attributes?.categories?.data?.map((c) => c.attributes?.Category) || [];
+      return !cats.includes('Travel Insurance');
+    })
+    .slice(0, 8);
 
   return (
     <section className="s3" id="featured-packages">

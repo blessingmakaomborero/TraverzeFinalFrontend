@@ -31,8 +31,8 @@ const INFO_CARDS = [
   {
     icon: <FaPhoneAlt />,
     label: 'Call / WhatsApp',
-    value: '+263 77 123 4567\n+263 71 234 5678',
-    href: 'tel:+263771234567',
+    value: '+263 4 799 792\n+263 719 239 230',
+    href: 'tel:+2634799792',
   },
   {
     icon: <FaEnvelope />,
@@ -102,14 +102,17 @@ export default function Contact() {
 
   useEffect(() => {
     const destination = params.get('destination') || '';
+    const origin = params.get('origin') || '';
+    const depart = params.get('depart') || '';
     const travellers = parseInt(params.get('travellers') || '2', 10);
-    if (destination || travellers) {
+    if (destination || origin || depart || params.get('travellers')) {
       setValues((p) => ({
         ...p,
         destination,
         travellers: Number.isFinite(travellers) ? travellers : 2,
+        preferredDepart: /^\d{4}-\d{2}-\d{2}$/.test(depart) ? depart : p.preferredDepart,
         message: destination
-          ? `I'd like help planning travel to ${destination}.`
+          ? `I'd like help planning travel${origin ? ` from ${origin}` : ''} to ${destination}.`
           : p.message,
       }));
     }
@@ -284,7 +287,7 @@ export default function Contact() {
                   <div className="ct-field-row">
                     <Field label="Phone / WhatsApp *" error={errors.phone}>
                       <input name="phone" type="tel" value={values.phone}
-                        placeholder="+263 77 123 4567"
+                        placeholder="+263 719 239 230"
                         className={withErr(formInput, errors.phone)}
                         onChange={handleChange} />
                     </Field>
@@ -396,7 +399,7 @@ export default function Contact() {
             ))}
             <div style={{ marginTop:14, padding:'12px 14px', background:'rgba(201,168,76,0.10)', borderRadius:9, fontSize:'.8rem', color:'#0A1628', lineHeight:1.6 }}>
               📞 For urgent travel needs outside office hours, WhatsApp us at{' '}
-              <a href="tel:+263771234567" style={{ color:'#C9A84C', fontWeight:700 }}>+263 77 123 4567</a>
+              <a href="tel:+263719239230" style={{ color:'#C9A84C', fontWeight:700 }}>+263 719 239 230</a>
             </div>
           </div>
 
@@ -405,8 +408,8 @@ export default function Contact() {
             <div className="ct-hours-card__title"><FaWhatsapp style={{ color:'#25D366' }} /> Quick Contact</div>
             <div style={{ display:'flex', flexDirection:'column', gap:10 }}>
               {[
-                { icon:<FaPhoneAlt />,  label:'Call us directly', val:'+263 77 123 4567', href:'tel:+263771234567' },
-                { icon:<FaWhatsapp />,  label:'WhatsApp',         val:'+263 77 123 4567', href:'https://wa.me/263771234567' },
+                { icon:<FaPhoneAlt />,  label:'Call us directly', val:'+263 719 239 230', href:'tel:+263719239230' },
+                { icon:<FaWhatsapp />,  label:'WhatsApp',         val:'+263 719 239 230', href:'https://wa.me/263719239230' },
                 { icon:<FaEnvelope />,  label:'Email',            val:'enquiries@sisonketravels.co.zw', href:'mailto:enquiries@sisonketravels.co.zw' },
               ].map(c => (
                 <a key={c.label} href={c.href} target="_blank" rel="noreferrer"
@@ -447,11 +450,11 @@ export default function Contact() {
             Ready to start planning? <span>Let's talk.</span>
           </div>
           <div className="ct-quick__btns">
-            <a href="https://wa.me/263771234567" target="_blank" rel="noreferrer" className="ct-quick__btn ct-quick__btn--gold">
+            <a href="https://wa.me/263719239230" target="_blank" rel="noreferrer" className="ct-quick__btn ct-quick__btn--gold">
               <FaWhatsapp /> WhatsApp Us Now
             </a>
-            <a href="tel:+263771234567" className="ct-quick__btn ct-quick__btn--outline">
-              <FaPhoneAlt /> +263 77 123 4567
+            <a href="tel:+263719239230" className="ct-quick__btn ct-quick__btn--outline">
+              <FaPhoneAlt /> +263 719 239 230
             </a>
           </div>
         </div>

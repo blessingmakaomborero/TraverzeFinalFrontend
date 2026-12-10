@@ -86,7 +86,7 @@ function matchesPrice(cost, q) {
 
 export default function Holiday_Packages() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const requested = searchParams.get('destination') || '';
+  const requested = searchParams.get('destination') || searchParams.get('q') || '';
   const { loading, data, error } = useQuery(ALL_PACKAGES);
 
   const [activeTab,   setActiveTab]   = useState('All');
@@ -197,6 +197,7 @@ export default function Holiday_Packages() {
     setPriceMax(PRICE_MAX);
     const next = new URLSearchParams(searchParams);
     next.delete('destination');
+    next.delete('q');
     setSearchParams(next, { replace: true });
   };
 
@@ -379,6 +380,12 @@ export default function Holiday_Packages() {
         {!loading && !error && filtered.length > 0 && (
           <div className={styles.cards}>
             {filtered.map(pkg => {
+              const tripQuery = new URLSearchParams();
+              const travellers = searchParams.get('travellers');
+              const depart = searchParams.get('depart');
+              if (travellers) tripQuery.set('travellers', travellers);
+              if (depart) tripQuery.set('depart', depart);
+              const tripSearch = tripQuery.toString();
               const a = pkg.attributes;
               const cat = pkgCategory(pkg);
               return (
@@ -399,6 +406,7 @@ export default function Holiday_Packages() {
                     duration:     a.duration     ?? '',
                     cost:         a.cost         ?? 0,
                   }}
+                  search={tripSearch}
                   showInfo={{ cost: true }}
                 />
               );

@@ -7,7 +7,7 @@ import { BsClockFill } from 'react-icons/bs';
 import fallbackImg from '../../assets/destinations/victoria-falls.jpg';
 import styles from './Card.module.scss';
 
-const Card = ({ info = {}, showInfo = { cost: true }, secondClass }) => {
+const Card = ({ info = {}, showInfo = { cost: true }, secondClass, search = '' }) => {
   const {
     id,
     slug,
@@ -43,7 +43,7 @@ const Card = ({ info = {}, showInfo = { cost: true }, secondClass }) => {
 
   return (
     <Link
-      to={pathKey ? `/hotels/${pathKey}` : '#'}
+      to={pathKey ? `/hotels/${pathKey}${search ? `?${search}` : ''}` : '#'}
       className={`${styles.card_container} ${secondClass || ''}`}
       style={{ textDecoration: 'none' }}
       aria-label={`View ${title} package`}

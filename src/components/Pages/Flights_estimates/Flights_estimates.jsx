@@ -1,4 +1,5 @@
-import React, { useCallback, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@apollo/client';
 import { PropagateLoader } from 'react-spinners';
 import Navbar from '../../navbar/Navbar copy';
@@ -41,7 +42,24 @@ const STATS = [
 ];
 
 /* ═══════════════════════════════════════════════════════════════ */
+const routeText = (flight) => {
+  const a = flight?.attributes || {};
+  return [a.cityA, a.cityB, a.From, a.To].filter(Boolean).join(' ').toLowerCase();
+};
+
+const matchesRoute = (flight, from, to) => {
+  const hay = routeText(flight);
+  const origin = (from || '').trim().toLowerCase();
+  const dest = (to || '').trim().toLowerCase();
+  const originOk = !origin || hay.includes(origin);
+  const destOk = !dest || hay.includes(dest);
+  return originOk && destOk;
+};
+
 const Flights_booking = () => {
+  const [searchParams] = useSearchParams();
+  const fromQuery = searchParams.get('from') || '';
+  const toQuery = searchParams.get('to') || '';
   const formRef  = useRef(null);
   const cardsRef = useRef(null);
   const [enquiryPrefill, setEnquiryPrefill] = useState(null);
@@ -71,6 +89,17 @@ const Flights_booking = () => {
 
   const { loading, data, error } = useQuery(FLIGHTS);
 
+  useEffect(() => {
+    if (!fromQuery && !toQuery) return;
+    setEnquiryPrefill({
+      key: `search-${fromQuery}-${toQuery}`,
+      origin: fromQuery,
+      destination: toQuery,
+      cabinClass: 'Economy',
+      notes: '',
+    });
+  }, [fromQuery, toQuery]);
+
   /* ── loading ── */
   if (loading) return (
     <div className="fp-page">
@@ -85,7 +114,12 @@ const Flights_booking = () => {
 
   if (error) console.error('FLIGHTS query error:', error);
 
-  const flights = data?.flights?.data ?? [];
+  const allFlights = data?.flights?.data ?? [];
+  const routeActive = Boolean(fromQuery.trim() || toQuery.trim());
+  const flights = routeActive
+    ? allFlights.filter((flight) => matchesRoute(flight, fromQuery, toQuery))
+    : allFlights;
+  const routeLabel = [fromQuery, toQuery].filter(Boolean).join(' to ');
 
   return (
     <div className="fp-page">
@@ -102,7 +136,12 @@ const Flights_booking = () => {
 
       {/* ── FLIGHT CARDS ── */}
       <div ref={cardsRef}>
-        <FlightsSection flights={flights} loadError={Boolean(error)} onEnquire={handleEnquire} />
+        <FlightsSection
+          flights={flights}
+          loadError={Boolean(error)}
+          onEnquire={handleEnquire}
+          routeLabel={routeActive ? routeLabel : ''}
+        />
       </div>
 
       {/* ── ENQUIRY FORM ── */}
@@ -184,13 +223,14 @@ function WhySection() {
   );
 }
 
-function FlightsSection({ flights, loadError, onEnquire }) {
+function FlightsSection({ flights, loadError, onEnquire, routeLabel = '' }) {
   return (
     <section className="fp-section">
       <div className="fp-section-title">Weekly <span>Flight Estimates</span></div>
       <p className="fp-section-sub">
-        Indicative fares updated weekly from our preferred airline partners.
-        Contact us for today's best available price — we almost always beat what you see here.
+        {routeLabel
+          ? <>Showing estimates for {routeLabel}. <Link to="/flights">See all routes</Link></>
+          : 'Indicative fares updated weekly from our preferred airline partners. Contact us for today\'s best available price — we almost always beat what you see here.'}
       </p>
 
       <div className="fp-cards-grid">
@@ -209,12 +249,18 @@ function FlightsSection({ flights, loadError, onEnquire }) {
           <div className="fp-empty-state">
             <FaPlaneDeparture style={{ fontSize: '2.5rem', color: '#C9A84C', marginBottom: 16 }} />
             <p style={{ fontSize: '1.05rem', fontWeight: 600, color: '#0A1628', marginBottom: 8 }}>
-              No estimates posted this week
+              {routeLabel ? `No posted estimate for ${routeLabel}` : 'No estimates posted this week'}
             </p>
             <p style={{ maxWidth: 380, margin: '0 auto 24px' }}>
-              Our fares change daily. Submit an enquiry and a specialist will
-              send you a personalised quote within the hour.
+              {routeLabel
+                ? 'Ask the desk for this route. The other weekly estimates are still listed from the flights page.'
+                : 'Our fares change daily. Submit an enquiry and a specialist will send you a personalised quote within the hour.'}
             </p>
+            {routeLabel && (
+              <p style={{ marginBottom: 16 }}>
+                <Link to="/flights">See all estimates</Link>
+              </p>
+            )}
             <button className="fp-hero__cta-primary" onClick={onEnquire}>
               <MdSupportAgent /> Get a Custom Quote
             </button>

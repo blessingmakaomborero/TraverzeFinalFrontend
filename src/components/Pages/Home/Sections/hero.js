@@ -74,7 +74,7 @@ const HeroSection = () => {
 
   const destPlaceholder =
     tab === 'flights' ? 'Dubai, Cape Town…' :
-    tab === 'enquire' ? 'Dubai, Victoriaanzibar, Victoria Falls…' :
+    tab === 'enquire' ? 'Dubai, Zanzibar, Victoria Falls…' :
     'Safari, Dubai, Victoria Falls…';
 
   const ctaLabel =
@@ -90,18 +90,29 @@ const HeroSection = () => {
       setDateError('Use dd/mm/yyyy');
       return;
     }
-    const q = encodeURIComponent(form.to || '');
+    const place = (form.to || '').trim();
     if (tab === 'flights') {
-      navigate(`/flights?from=${encodeURIComponent(form.from)}&to=${q}&depart=${iso}`);
+      const flightQuery = new URLSearchParams();
+      if (form.from.trim()) flightQuery.set('from', form.from.trim());
+      if (place) flightQuery.set('to', place);
+      if (iso) flightQuery.set('depart', iso);
+      navigate(`/flights?${flightQuery.toString()}`);
       return;
     }
     if (tab === 'enquire') {
-      navigate(
-        `/enquiry?destination=${q}&origin=${encodeURIComponent(form.from)}&travellers=${form.travellers}${iso ? `&depart=${iso}` : ''}`
-      );
+      const enquiryQuery = new URLSearchParams();
+      if (place) enquiryQuery.set('destination', place);
+      if (form.from.trim()) enquiryQuery.set('origin', form.from.trim());
+      if (form.travellers) enquiryQuery.set('travellers', String(form.travellers));
+      if (iso) enquiryQuery.set('depart', iso);
+      navigate(`/enquiry?${enquiryQuery.toString()}`);
       return;
     }
-    navigate(`/Holiday_Packages?q=${q}`);
+    const packageQuery = new URLSearchParams();
+    if (place) packageQuery.set('destination', place);
+    if (form.travellers) packageQuery.set('travellers', String(form.travellers));
+    if (iso) packageQuery.set('depart', iso);
+    navigate(`/Holiday_Packages${packageQuery.toString() ? `?${packageQuery.toString()}` : ''}`);
   };
 
   return (

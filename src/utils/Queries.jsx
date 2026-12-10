@@ -66,7 +66,7 @@ query Flight($id: ID){
 `;
 const FLIGHTS =gql`
 query Flights{
-  flights{
+  flights(pagination: { pageSize: 100 }) {
     data{
       id
       attributes{
@@ -89,7 +89,7 @@ query Flights{
 `;
 const ALL_PACKAGES = gql`
   query GET_ALL_PACKAGES {
-    packages{
+    packages(pagination: { pageSize: 100 }) {
       data{
         id
         attributes{

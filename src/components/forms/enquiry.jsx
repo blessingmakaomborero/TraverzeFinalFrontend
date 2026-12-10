@@ -249,7 +249,7 @@ function StepDetails({ v, e, onChange, cost, isExistingUser, checkingEmail, onEm
       </Field>
       <Field label="Phone / WhatsApp *" error={e.mobile}>
         <input name="mobile" type="tel" value={v.mobile}
-          placeholder="+263 77 123 4567"
+          placeholder="+263 719 239 230"
           className={withErr(formInput, e.mobile)} onChange={onChange} />
       </Field>
 
@@ -637,11 +637,21 @@ function StepConfirm({ v, e, onChange, packageTitle, cost, packageDuration }) {
    MAIN BOOKING WIZARD
 ───────────────────────────────────────────────────────────── */
 export default function BookingWizard({
-  packageTitle, packageCost, packageDuration, packageId, onClose,
+  packageTitle, packageCost, packageDuration, packageId, onClose, initialTrip,
 }) {
   const { loginFromBooking, user, jwt, isLoggedIn } = useAuth();
   const [step,          setStep]         = useState(1);
-  const [values,        setValues]       = useState(BLANK);
+  const [values,        setValues]       = useState(() => {
+    const travelDate = initialTrip?.travelDate || '';
+    const nights = parseNights(packageDuration);
+    const returnDate = travelDate && nights ? addDays(travelDate, nights) : '';
+    return {
+      ...BLANK,
+      ...(initialTrip?.adults ? { adults: String(initialTrip.adults) } : {}),
+      ...(travelDate ? { travelDate } : {}),
+      ...(returnDate ? { returnDate } : {}),
+    };
+  });
   const [errors,        setErrors]       = useState({});
   const [status,        setStatus]       = useState('idle');
   const [apiMsg,        setApiMsg]       = useState('');

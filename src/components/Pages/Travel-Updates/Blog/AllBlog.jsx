@@ -10,8 +10,9 @@ import './blog-luxury.css';
 import { IoSearchOutline, IoClose } from 'react-icons/io5';
 import { FaStar, FaRegStar, FaArrowRight, FaCalendarAlt, FaNewspaper } from 'react-icons/fa';
 
-/* ── categories derived from data ── */
-const DEFAULT_CATS = ['All', 'Destinations', 'Travel Tips', 'Luxury', 'Honeymoon', 'Safari', 'Beach'];
+function categoryOf(blog) {
+  return blog?.attributes?.news_update?.data?.attributes?.Newscategory || 'Travel';
+}
 
 function fmtDate(iso) {
   if (!iso) return '';
@@ -37,6 +38,10 @@ const AllBlog = () => {
   const [activeCat, setCat]   = useState('All');
 
   const blogs = useMemo(() => data?.blogs?.data ?? [], [data]);
+  const categories = useMemo(() => {
+    const names = blogs.map(categoryOf).filter(Boolean);
+    return ['All', ...Array.from(new Set(names))];
+  }, [blogs]);
 
   /* featured = highest rating */
   const featured = useMemo(() => {
@@ -51,10 +56,7 @@ const AllBlog = () => {
     let list = blogs.filter(b => b.id !== featured?.id);
 
     if (activeCat !== 'All') {
-      list = list.filter(b =>
-        b.attributes.title?.toLowerCase().includes(activeCat.toLowerCase()) ||
-        b.attributes.paragraph?.toLowerCase().includes(activeCat.toLowerCase())
-      );
+      list = list.filter((b) => categoryOf(b) === activeCat);
     }
 
     if (search.trim()) {
@@ -98,7 +100,7 @@ const AllBlog = () => {
       <div className="bl-toolbar">
         <div className="bl-toolbar__inner">
           <div className="bl-cats" role="group" aria-label="Filter by category">
-            {DEFAULT_CATS.map(cat => (
+            {categories.map(cat => (
               <button
                 key={cat}
                 className={`bl-cat${activeCat === cat ? ' bl-cat--active' : ''}`}
@@ -144,7 +146,7 @@ const AllBlog = () => {
             </div>
             <div className="bl-featured__body">
               <div className="bl-featured__meta">
-                <span className="bl-featured__cat">Travel Insight</span>
+                <span className="bl-featured__cat">{categoryOf(featured)}</span>
                 <span className="bl-featured__date">
                   <FaCalendarAlt style={{ marginRight:4, color:'#C9A84C' }} />
                   {fmtDate(fa?.createdAt)}
@@ -189,7 +191,7 @@ const AllBlog = () => {
                               : undefined,
                   rating:   blog.attributes.rating,
                   date:     blog.attributes.createdAt,
-                  category: 'Travel',
+                  category: categoryOf(blog),
                 }}
               />
             ))}
