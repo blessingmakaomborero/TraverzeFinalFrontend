@@ -25,8 +25,8 @@ const INFO_CARDS = [
   {
     icon: <FaMapMarkerAlt />,
     label: 'Visit Us',
-    value: '1 Kenny Close, Avondale\nHarare, Zimbabwe',
-    href: 'https://maps.google.com/?q=Sisonke Travels+Travel+Harare',
+    value: '123 Test Street\nHarare, Zimbabwe',
+    href: null,
   },
   {
     icon: <FaPhoneAlt />,
@@ -428,16 +428,6 @@ export default function Contact() {
                 </a>
               ))}
             </div>
-          </div>
-
-          {/* map */}
-          <div className="ct-map-wrap">
-            <iframe
-              src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3798.7299965970283!2d31.03448961431497!3d-17.804382287829934!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x1931a50b22518931%3A0x1cf5436b93da8125!2s1%20Kenny%20Close%2C%20Avondale%2C%20Harare!5e0!3m2!1sen!2szw!4v1673270260359!5m2!1sen!2szw"
-              title="Sisonke Travels office location"
-              allowFullScreen loading="lazy"
-              referrerPolicy="no-referrer-when-downgrade"
-            />
           </div>
 
         </div>
